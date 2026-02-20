@@ -10,6 +10,8 @@ import { RubricScoringCard } from "@/components/scoring/RubricScoringCard";
 import { EffortCriterionCard } from "@/components/scoring/EffortCriterionCard";
 import { FeedbackForm } from "@/components/scoring/FeedbackForm";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 function toHumanDim(dim: { dimension: string; score: number }, score = dim.score): HumanScoreDimension {
   return { dimension: dim.dimension, suggestedScore: score, finalScore: score, reason: "" };
@@ -48,6 +50,7 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
   const [outputOverride, setOutputOverride] = useState("");
   const [effortOverride, setEffortOverride] = useState("");
   const [saving, setSaving] = useState(false);
+  const [blindMode, setBlindMode] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -114,17 +117,36 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
 
   async function handleConfirm() {
     setSaving(true);
-    const userId = localStorage.getItem("userId") ?? "tester-1";
-    const h = { "Content-Type": "application/json", "x-user-id": userId };
-    const sid = params.sessionId;
-    await Promise.all([
-      fetch("/api/scoring/human", { method: "POST", headers: h, body: JSON.stringify({ sessionId: sid, type: "OUTPUT", dimensions: outputScores, totalScore: outputTotal, overrideReason: outputOverride }) }),
-      fetch("/api/scoring/human", { method: "POST", headers: h, body: JSON.stringify({ sessionId: sid, type: "EFFORT", dimensions: effortScores, totalScore: effortTotal, overrideReason: effortOverride }) }),
-      fetch("/api/feedback", { method: "POST", headers: h, body: JSON.stringify({ sessionId: sid, strengths: strengths.filter(Boolean), improvements: improvements.filter(Boolean), drillRecommendation: drillRec }) }),
-    ]);
-    await fetch(`/api/tester/review/${sid}/complete`, { method: "POST", headers: h });
-    setSaving(false);
-    router.push("/tester/review");
+    try {
+      const userId = localStorage.getItem("userId") ?? "tester-1";
+      const h = { "Content-Type": "application/json", "x-user-id": userId };
+      const sid = params.sessionId;
+      const [outputRes, effortRes, feedbackRes] = await Promise.all([
+        fetch("/api/scoring/human", { method: "POST", headers: h, body: JSON.stringify({ sessionId: sid, type: "OUTPUT", dimensions: outputScores, totalScore: outputTotal, overrideReason: outputOverride }) }),
+        fetch("/api/scoring/human", { method: "POST", headers: h, body: JSON.stringify({ sessionId: sid, type: "EFFORT", dimensions: effortScores, totalScore: effortTotal, overrideReason: effortOverride }) }),
+        fetch("/api/feedback", { method: "POST", headers: h, body: JSON.stringify({ sessionId: sid, strengths: strengths.filter(Boolean), improvements: improvements.filter(Boolean), drillRecommendation: drillRec }) }),
+      ]);
+
+      if (!outputRes.ok || !effortRes.ok || !feedbackRes.ok) {
+        throw new Error("Failed to save one or more review sections.");
+      }
+
+      const completionRes = await fetch(`/api/tester/review/${sid}/complete`, { method: "POST", headers: h });
+      const completion = await completionRes.json().catch(() => null);
+      if (!completionRes.ok) {
+        throw new Error(completion?.error ?? "Failed to complete review.");
+      }
+
+      if (completion?.status === "IN_REVIEW") {
+        alert("Review submitted. This case was flagged for second review.");
+      }
+      router.push("/tester/review");
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Failed to complete review.";
+      alert(message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   if (loading) return <GraderSkeleton />;
@@ -157,8 +179,20 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
 
           {/* Header */}
           <div>
-            <h2 className="text-2xl font-bold text-slate-900">{data.learner.name}</h2>
+            <h2 className="text-2xl font-bold text-slate-900">
+                {blindMode ? "Anonymous Learner" : data.learner.name}
+              </h2>
             <p className="text-sm text-slate-500 mt-0.5">{data.assignment.title}</p>
+              <div className="mt-2 flex items-center gap-2">
+                <Badge variant="outline" className={blindMode ? "text-amber-700 border-amber-300 bg-amber-50" : "text-emerald-700 border-emerald-300 bg-emerald-50"}>
+                  {blindMode ? "Blind review active" : "Identity revealed"}
+                </Badge>
+                {blindMode && (
+                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setBlindMode(false)}>
+                    Reveal identity
+                  </Button>
+                )}
+              </div>
             {data.session.submittedAt && (
               <p className="text-xs text-slate-400 mt-1">
                 Submitted {formatRelativeTime(data.session.submittedAt)} &middot; {formatDate(data.session.submittedAt)}
@@ -172,7 +206,13 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
             <pre className="whitespace-pre-wrap font-sans text-sm text-slate-800 leading-relaxed bg-white rounded-xl p-5 border border-slate-200">
               {data.finalDraft?.content ?? "No content"}
             </pre>
-            {data.session.reflection && (
+            {blindMode && data.session.reflection && (
+              <div className="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-4">
+                <p className="text-xs font-medium text-slate-600 uppercase tracking-wider mb-1">Reflection</p>
+                <p className="text-sm text-slate-500">Hidden during blind review to reduce identity leakage.</p>
+              </div>
+            )}
+            {!blindMode && data.session.reflection && (
               <div className="mt-3 bg-blue-50 border border-blue-100 rounded-xl p-4">
                 <p className="text-xs font-medium text-blue-700 uppercase tracking-wider mb-1">Reflection</p>
                 <p className="text-sm text-blue-800 italic">&ldquo;{data.session.reflection}&rdquo;</p>

@@ -234,6 +234,11 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
     } finally { setAiLoading(false); }
   }
 
+  function handleSelectionChange(selection: string) {
+    if (selection.trim().length === 0) return;
+    setSelectedText(selection);
+  }
+
   async function handleApply(interactionId: string, proposalId: string) {
     if (!session) return;
     const userId = session.learner.id;
@@ -364,7 +369,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
             language={language}
             onLanguageChange={setLanguage}
             onChange={setContent}
-            onSelectionChange={setSelectedText}
+            onSelectionChange={handleSelectionChange}
             onExitReadOnly={() => setSelectedDraft(null)}
           />
         </ErrorBoundary>
@@ -374,11 +379,13 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
             onSend={sendAiMessage}
             onApply={handleApply}
             onReject={handleReject}
+            onClearSelection={() => setSelectedText("")}
             loading={aiLoading}
             errorMessage={aiError}
             aiMode={session.assignment.aiMode}
             sessionType={session.assignment.type}
             hasSelection={selectedText.trim().length > 0}
+            selectedText={selectedText}
           />
         </ErrorBoundary>
         <SubmitDialog open={showSubmit} onClose={() => setShowSubmit(false)} onSubmit={handleSubmit} submitting={submitting} />

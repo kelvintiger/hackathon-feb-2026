@@ -98,6 +98,23 @@ export function WorkspaceReferencePanel({
             </div>
           )}
         </div>
+
+        <details className="mt-3 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2">
+          <summary className="cursor-pointer text-[11px] font-medium text-slate-600 list-none">
+            Data Usage (Fairness)
+          </summary>
+          <div className="mt-2 space-y-1.5 text-[11px] text-slate-500">
+            <p>
+              <span className="font-semibold text-slate-600">Tracked:</span> drafts, in-workspace AI prompts/responses, submission, optional reflection.
+            </p>
+            <p>
+              <span className="font-semibold text-slate-600">Not tracked:</span> webcam/mic, background apps, outside-IDE keystrokes, AI-detector guesses.
+            </p>
+            <p className="text-slate-600">
+              Used to create an auditable grading record for fairer decisions.
+            </p>
+          </div>
+        </details>
       </div>
 
       <div className="border-t border-slate-100 px-4 py-3 space-y-2">

@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 import type { AiProvider, AiCompletionRequest, AiCompletionResponse } from "../types";
 
-const DEFAULT_MODEL = "gpt-4o";
+const DEFAULT_MODEL = "gpt-4.1-2025-04-14";
 
 export class OpenAiProvider implements AiProvider {
   private client: OpenAI;
