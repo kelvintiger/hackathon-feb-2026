@@ -93,6 +93,8 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
   const outW = data?.assignment.outputWeight ?? 60;
   const effW = data?.assignment.effortWeight ?? 40;
   const finalCode = data?.finalDraft?.content ?? "";
+  const codeLineCount = Math.max(1, finalCode.split(/\r?\n/).length);
+  const codeEditorHeight = Math.max(200, codeLineCount * 22 + 24);
   const reviewCodeLanguage = inferCodeLanguage(finalCode);
   const outputTotal = outputScores.reduce((s, d) => s + d.finalScore, 0);
   const effortTotal = effortScores.reduce((s, d) => s + d.finalScore, 0);
@@ -149,12 +151,14 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
               )}
             </div>
             {data.assignment.type === "CODING" ? (
-              <div className="h-[520px] pt-4 bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div className="pt-4 bg-white rounded-xl border border-slate-200 overflow-hidden">
                 <CodeEditor
                   code={finalCode}
                   onChange={() => {}}
                   readOnly
                   language={reviewCodeLanguage}
+                  height={`${codeEditorHeight}px`}
+                  nonInteractive
                 />
               </div>
             ) : (
