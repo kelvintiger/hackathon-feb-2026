@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
+function tryParseJson(value: string | null): unknown | null {
+  if (!value) return null;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   try {
     const session = await db.session.findUnique({
@@ -45,6 +54,9 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
         response: ai.response,
         intent: ai.intent,
         editStatus: ai.editStatus,
+        proposal: tryParseJson(ai.agentPayload),
+        appliedDraftId: ai.appliedDraftId,
+        appliedAt: ai.appliedAt?.toISOString() ?? null,
         promptType: ai.promptType,
         activeSection: ai.activeSection,
         model: ai.model,

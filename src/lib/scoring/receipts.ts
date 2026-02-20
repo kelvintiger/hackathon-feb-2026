@@ -1,5 +1,5 @@
 import type { Draft, AiInteraction } from "@prisma/client";
-import type { ReceiptsData, RubricDimension } from "@/types";
+import type { ReceiptsData } from "@/types";
 
 export function buildReceipts({
   drafts,
@@ -53,6 +53,39 @@ export function buildReceipts({
   const learningTypes = new Set(["critique", "find_gaps", "improve_structure", "explain", "suggest_tests", "debug"]);
   const learningOriented = aiInteractions.filter((ai) => learningTypes.has(ai.promptType ?? "custom")).length;
 
+  // AI edit usage summary
+  const editInteractions = aiInteractions.filter((ai) => ai.intent === "edit");
+  const proposedEdits = editInteractions.filter((ai) => ai.editStatus === "PROPOSED" || ai.editStatus === "APPLIED" || ai.editStatus === "REJECTED").length;
+  const appliedEdits = editInteractions.filter((ai) => ai.editStatus === "APPLIED").length;
+  const rejectedEdits = editInteractions.filter((ai) => ai.editStatus === "REJECTED").length;
+
+  const sizes: number[] = [];
+  for (const ai of editInteractions) {
+    if (!ai.agentPayload) continue;
+    try {
+      const payload = JSON.parse(ai.agentPayload);
+      const fromDiff = (payload?.diffStats?.charsAdded ?? 0) + (payload?.diffStats?.charsRemoved ?? 0);
+      if (fromDiff > 0) sizes.push(fromDiff);
+      else if (typeof payload?.proposedContent === "string") sizes.push(payload.proposedContent.length);
+    } catch {
+      // ignore malformed payload
+    }
+  }
+  const avgEditSize = sizes.length > 0 ? Math.round(sizes.reduce((a, b) => a + b, 0) / sizes.length) : 0;
+
+  const aiApplyDrafts = sortedDrafts.filter((d) => d.source === "AI_APPLY");
+  let refinedCount = 0;
+  for (const aiDraft of aiApplyDrafts) {
+    const idx = sortedDrafts.findIndex((d) => d.id === aiDraft.id);
+    const nextManual = sortedDrafts.slice(idx + 1).find((d) => d.source === "MANUAL" && !d.isAutoSave);
+    if (nextManual && (Math.abs(nextManual.content.length - aiDraft.content.length) > 20 || levenshteinApprox(aiDraft.content, nextManual.content) > 60)) {
+      refinedCount++;
+    }
+  }
+  const postApplyManualRefinementRate = aiApplyDrafts.length > 0
+    ? Math.round((refinedCount / aiApplyDrafts.length) * 100)
+    : 0;
+
   return {
     rubricDeltas,
     diffSummary: {
@@ -67,6 +100,13 @@ export function buildReceipts({
       learningOriented,
       directAnswer: aiInteractions.length - learningOriented,
     },
+    agentEditSummary: {
+      proposedEdits,
+      appliedEdits,
+      rejectedEdits,
+      avgEditSize,
+      postApplyManualRefinementRate,
+    },
     reflectionExcerpt: reflection ?? "",
   };
 }
@@ -76,4 +116,3 @@ function levenshteinApprox(a: string, b: string): number {
   if (a === b) return 0;
   return Math.abs(a.length - b.length) + (a.substring(0, 200) !== b.substring(0, 200) ? 50 : 0);
 }
-

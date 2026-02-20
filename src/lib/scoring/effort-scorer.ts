@@ -5,6 +5,8 @@ interface EffortScorerInput {
   aiInteractions: {
     prompt: string;
     response: string;
+    intent?: string | null;
+    editStatus?: string | null;
     promptType: string | null;
     createdAt: Date | string;
     engagementScore: number | null;
@@ -14,7 +16,7 @@ interface EffortScorerInput {
     scoreRationale: string | null;
     knowledgeFacts: string | null;
   }[];
-  drafts: { version: number; content: string; isAutoSave: boolean; createdAt: Date | string }[];
+  drafts: { version: number; content: string; isAutoSave: boolean; source?: string; createdAt: Date | string }[];
   reflection: string | null;
   assignmentTitle: string;
 }
@@ -65,6 +67,9 @@ function fallbackEffortScore(
 
 function aggregateFromPromptScores(interactions: EffortScorerInput["aiInteractions"]): EffortScoreResult {
   const scored = interactions.filter((i) => i.engagementScore !== null);
+  const editInteractions = interactions.filter((i) => i.intent === "edit");
+  const appliedEdits = editInteractions.filter((i) => i.editStatus === "APPLIED").length;
+  const rejectedEdits = editInteractions.filter((i) => i.editStatus === "REJECTED").length;
 
   const avg = (fn: (i: typeof scored[0]) => number | null) => {
     const vals = scored.map(fn).filter((v): v is number => v !== null);
@@ -107,7 +112,7 @@ function aggregateFromPromptScores(interactions: EffortScorerInput["aiInteractio
     criticalThinking: { score: critical, rationale: buildRationale("criticalThinking"), evidence: [] },
     domainKnowledge: { score: domain, rationale: buildRationale("domainKnowledge"), evidence: [], conceptsDemonstrated: Array.from(allFacts) },
     revisionIntegration: { score: revision, rationale: buildRationale("revisionIntegration"), evidence: [] },
-    overallNarrative: `Scores aggregated from ${scored.length} individually-scored prompts.`,
+    overallNarrative: `Scores aggregated from ${scored.length} individually-scored prompts.${editInteractions.length > 0 ? ` AI edit usage: ${appliedEdits} applied, ${rejectedEdits} rejected.` : ""}`,
   };
 
   return {
@@ -123,6 +128,20 @@ function aggregateFromPromptScores(interactions: EffortScorerInput["aiInteractio
   };
 }
 
+function computeRefinementRate(drafts: EffortScorerInput["drafts"]): number {
+  const sorted = [...drafts].sort((a, b) => a.version - b.version);
+  const aiApply = sorted.filter((d) => d.source === "AI_APPLY");
+  if (aiApply.length === 0) return 0;
+
+  let refined = 0;
+  for (const d of aiApply) {
+    const idx = sorted.findIndex((x) => x.version === d.version);
+    const nextManual = sorted.slice(idx + 1).find((x) => x.source === "MANUAL" && !x.isAutoSave);
+    if (nextManual && Math.abs(nextManual.content.length - d.content.length) > 20) refined++;
+  }
+  return Math.round((refined / aiApply.length) * 100);
+}
+
 export async function scoreEffort(input: EffortScorerInput): Promise<EffortScoreResult> {
   if (input.aiInteractions.length === 0) {
     return fallbackEffortScore(input.aiInteractions, input.reflection);
@@ -132,7 +151,12 @@ export async function scoreEffort(input: EffortScorerInput): Promise<EffortScore
   const scoredCount = input.aiInteractions.filter((i) => i.engagementScore !== null).length;
 
   if (scoredCount > 0) {
-    return aggregateFromPromptScores(input.aiInteractions);
+    const result = aggregateFromPromptScores(input.aiInteractions);
+    const refinementRate = computeRefinementRate(input.drafts);
+    if (refinementRate > 0) {
+      result.analysis.overallNarrative = `${result.analysis.overallNarrative} Post-apply manual refinement rate: ${refinementRate}%.`;
+    }
+    return result;
   }
 
   // Fallback: no prompts scored yet, use heuristic

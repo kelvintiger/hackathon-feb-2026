@@ -77,6 +77,9 @@ export interface AiInteractionSummary {
   response: string;
   intent?: AiAgentIntent | null;
   editStatus?: AiEditStatus | null;
+  proposal?: AiEditProposal | null;
+  appliedDraftId?: string | null;
+  appliedAt?: string | null;
   promptType: string | null;
   activeSection: string | null;
   model: string;
@@ -155,6 +158,14 @@ export interface PromptTraceSummary {
   directAnswer: number;
 }
 
+export interface AgentEditSummary {
+  proposedEdits: number;
+  appliedEdits: number;
+  rejectedEdits: number;
+  avgEditSize: number;
+  postApplyManualRefinementRate: number;
+}
+
 export interface ConversationDimensionAnalysis {
   score: number;
   rationale: string;
@@ -177,6 +188,7 @@ export interface ReceiptsData {
   rubricDeltas: RubricDelta[];
   diffSummary: DiffSummary;
   promptTraceSummary: PromptTraceSummary;
+  agentEditSummary?: AgentEditSummary;
   reflectionExcerpt: string;
   conversationAnalysis?: AiConversationAnalysis;
 }

@@ -13,6 +13,7 @@ import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 type SessionData = {
   id: string;
   assignment: { title: string; type: string; aiMode: string };
+  learner: { id: string; name: string };
   status: string;
   drafts: DraftSummary[];
   aiInteractions: {
@@ -125,7 +126,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
     savingRef.current = true;
     setSaving(!isAutoSave);
     setSaveError(false);
-    const userId = localStorage.getItem("userId") ?? "learner-1";
+    const userId = session.learner.id;
     try {
       const res = await fetch("/api/drafts", {
         method: "POST",
@@ -166,7 +167,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
     if (!promptText.trim() || !session) return;
     setAiMessages((m) => [...m, { role: "user", text: promptText, type: promptType }]);
     setAiLoading(true);
-    const userId = localStorage.getItem("userId") ?? "learner-1";
+    const userId = session.learner.id;
     try {
       const res = await fetch("/api/ai/coach", {
         method: "POST",
@@ -195,7 +196,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
 
   async function handleApply(interactionId: string, proposalId: string) {
     if (!session) return;
-    const userId = localStorage.getItem("userId") ?? "learner-1";
+    const userId = session.learner.id;
     const res = await fetch("/api/ai/coach/apply", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-user-id": userId },
@@ -214,7 +215,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
 
   async function handleReject(interactionId: string, proposalId: string) {
     if (!session) return;
-    const userId = localStorage.getItem("userId") ?? "learner-1";
+    const userId = session.learner.id;
     const res = await fetch("/api/ai/coach/reject", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-user-id": userId },
@@ -230,7 +231,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
     if (!session) return;
     setSubmitting(true);
     await saveDraft(false);
-    const userId = localStorage.getItem("userId") ?? "learner-1";
+    const userId = session.learner.id;
     await fetch(`/api/sessions/${session.id}/submit`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-user-id": userId },

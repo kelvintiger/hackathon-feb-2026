@@ -67,6 +67,8 @@ export async function POST(req: NextRequest) {
       aiInteractions: session.aiInteractions.map((ai) => ({
         prompt: ai.prompt,
         response: ai.response,
+        intent: ai.intent,
+        editStatus: ai.editStatus,
         promptType: ai.promptType,
         createdAt: ai.createdAt,
         engagementScore: ai.engagementScore,
@@ -76,7 +78,13 @@ export async function POST(req: NextRequest) {
         scoreRationale: ai.scoreRationale,
         knowledgeFacts: ai.knowledgeFacts,
       })),
-      drafts: session.drafts,
+      drafts: session.drafts.map((d) => ({
+        version: d.version,
+        content: d.content,
+        isAutoSave: d.isAutoSave,
+        source: d.source,
+        createdAt: d.createdAt,
+      })),
       reflection: session.reflection,
       assignmentTitle: session.assignment.title,
     });
