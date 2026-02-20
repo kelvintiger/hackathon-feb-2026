@@ -12,9 +12,22 @@ import { FeedbackForm } from "@/components/scoring/FeedbackForm";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CodeEditor } from "@/components/workspace/CodeEditor";
 
 function toHumanDim(dim: { dimension: string; score: number }, score = dim.score): HumanScoreDimension {
   return { dimension: dim.dimension, suggestedScore: score, finalScore: score, reason: "" };
+}
+
+function inferCodeLanguage(code: string): string {
+  const source = code.trim();
+  if (!source) return "javascript";
+  if (/^\s*def\s+\w+\(/m.test(source) || /^\s*import\s+\w+/m.test(source)) return "python";
+  if (/^\s*public\s+class\s+\w+/m.test(source) || /^\s*class\s+\w+\s*\{/m.test(source)) return "java";
+  if (/^\s*#include\s*<\w+>/m.test(source)) return "cpp";
+  if (/^\s*fn\s+\w+\(/m.test(source) || /\blet\s+mut\b/m.test(source)) return "rust";
+  if (/^\s*package\s+\w+/m.test(source) || /^\s*func\s+\w+\(/m.test(source)) return "go";
+  if (/^\s*(const|let|var)\s+\w+/m.test(source) || /=>/.test(source)) return "javascript";
+  return "javascript";
 }
 
 function GraderSkeleton() {
@@ -106,6 +119,10 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
   const effortMax = data?.effortQ3Score ? 40 : (data?.suggestedScores.effort?.dimensions.reduce((s, d) => s + d.maxScore, 0) ?? 40);
   const effortTotal = effortScores.reduce((s, d) => s + d.finalScore, 0);
   const effortPct = Math.round((effortTotal / effortMax) * 100 * 10) / 10;
+  const finalArtifact = data?.finalDraft?.content ?? "No content";
+  const artifactLineCount = Math.max(1, finalArtifact.split(/\r?\n/).length);
+  const artifactEditorHeight = Math.min(1200, Math.max(220, artifactLineCount * 22 + 24));
+  const reviewArtifactLanguage = data?.assignment.type === "CODING" ? inferCodeLanguage(finalArtifact) : "markdown";
 
   function updateOutputScore(index: number, updated: HumanScoreDimension) {
     setOutputScores((prev) => prev.map((d, i) => (i === index ? updated : d)));
@@ -200,9 +217,16 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
           {/* Final draft */}
           <section>
             <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Final Draft</h3>
-            <pre className="whitespace-pre-wrap font-sans text-sm text-slate-800 leading-relaxed bg-white rounded-xl p-5 border border-slate-200">
-              {data.finalDraft?.content ?? "No content"}
-            </pre>
+            <div className="pt-3 bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <CodeEditor
+                code={finalArtifact}
+                onChange={() => {}}
+                readOnly
+                language={reviewArtifactLanguage}
+                height={`${artifactEditorHeight}px`}
+                nonInteractive
+              />
+            </div>
             {blindMode && data.session.reflection && (
               <div className="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-4">
                 <p className="text-xs font-medium text-slate-600 uppercase tracking-wider mb-1">Reflection</p>

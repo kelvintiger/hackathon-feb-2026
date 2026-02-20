@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 interface Message {
   role: "user" | "ai";
@@ -163,11 +163,19 @@ export function AiCoachPanel({
 }: AiCoachPanelProps) {
   const [input, setInput] = useState("");
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const guidedPrompts = sessionType === "CODING" ? CODING_PROMPTS : WRITING_PROMPTS;
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "0px";
+    el.style.height = `${Math.min(180, el.scrollHeight)}px`;
+  }, [input]);
 
   function handleSend() {
     if (!input.trim() || loading) return;
@@ -269,7 +277,8 @@ export function AiCoachPanel({
             {errorMessage}
           </div>
         )}
-        <Input
+        <Textarea
+          ref={inputRef}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
@@ -279,7 +288,8 @@ export function AiCoachPanel({
             }
           }}
           placeholder="Ask anything or request an edit..."
-          className="text-xs h-8"
+          rows={1}
+          className="text-xs min-h-[32px] max-h-[180px] resize-none"
         />
         <Button onClick={handleSend} disabled={loading || !input.trim()} size="sm" className="h-7 w-full text-[10px] bg-blue-600 hover:bg-blue-700">
           Send
