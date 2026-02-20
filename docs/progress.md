@@ -6,29 +6,59 @@
 
 ## Today's Priorities (Critical First)
 
-### Stage 0 — Foundations (TARGET: Complete by Hour 4)
+### Stage 0 — Foundations (COMPLETE)
 
 | # | Task | Owner | Status |
 |---|------|-------|--------|
-| 0.1 | Scaffold Next.js project with TS, Tailwind, App Router | Ethan | [ ] Not started |
-| 0.2 | Install and configure Prisma with SQLite | Ethan | [ ] Not started |
-| 0.3 | Write Prisma schema (all models from data_model.md) | Ethan | [ ] Not started |
-| 0.4 | Create seed script with demo data | Ethan | [ ] Not started |
-| 0.5 | Install shadcn/ui + base components | Adam | [ ] Not started |
-| 0.6 | Build app layout: sidebar, header, role switcher | Adam | [ ] Not started |
-| 0.7 | Create route skeleton: all pages with placeholders | Adam | [ ] Not started |
-| 0.8 | Create .env.example with all required vars | Ethan | [ ] Not started |
+| 0.1 | Scaffold Next.js project with TS, Tailwind, App Router | Ethan | [x] Done |
+| 0.2 | Install and configure Prisma with SQLite | Ethan | [x] Done |
+| 0.3 | Write Prisma schema (all models from data_model.md) | Ethan | [x] Done |
+| 0.4 | Create seed script with demo data | Ethan | [x] Done |
+| 0.5 | Install shadcn/ui + base components | Adam | [x] Done |
+| 0.6 | Build app layout: sidebar, header, role switcher | Adam | [x] Done |
+| 0.7 | Create route skeleton: all pages with placeholders | Adam | [x] Done |
+| 0.8 | Create .env.example with all required vars | Ethan | [x] Done |
+
+---
+
+## Stage 1 — MVP Demo (COMPLETE)
+
+**Ethan (Backend):**
+- [x] POST /api/drafts — save draft endpoint
+- [x] POST /api/ai/coach — AI coach endpoint
+- [x] POST /api/sessions/:id/submit — submit endpoint
+- [x] POST /api/scoring/generate — scoring engine
+- [x] GET /api/tester/queue — review queue
+- [x] GET /api/tester/review/:sessionId — review data
+- [x] POST /api/scoring/human — save human scores
+- [x] GET /api/learner/dashboard — dashboard data
+- [x] GET /api/learner/percentiles — percentile computation
+- [x] GET /api/learner/submissions — submissions with scores & feedback
+- [x] AI provider abstraction (Anthropic, OpenAI, Gemini) with canned fallback
+- [x] Monaco editor for CODING assignments in workspace
+
+**Adam (Frontend):**
+- [x] Writing editor component
+- [x] AI coach chat panel with guided buttons
+- [x] Draft sidebar with checkpoint list
+- [x] Submit dialog with reflection
+- [x] Tester review queue page
+- [x] Split-view grader page
+- [x] Manual scoring panel
+- [x] Learner dashboard (radar chart, focus areas, drills)
+- [x] Percentile card and histogram
+- [x] Learner submissions page with scores & feedback
 
 ---
 
 ## Completed
 
-_Move tasks here when done._
-
 | # | Task | Owner | Completed |
 |---|------|-------|-----------|
 | — | Write PRD | Team | 2026-02-19 |
 | — | Create planning docs (staged plan, data model, API contract, etc.) | PM | 2026-02-19 |
+| 0.1–0.8 | All Stage 0 tasks | Ethan/Adam | 2026-02-19 |
+| 1.x | All Stage 1 backend + frontend tasks | Ethan/Adam | 2026-02-19 |
 
 ---
 
@@ -44,35 +74,7 @@ _Move tasks here when done._
 
 | Blocker | Who's Blocked | Resolution | Status |
 |---------|--------------|------------|--------|
-| Anthropic API key | Ethan | Need API key for AI coach and scoring | Open |
-
----
-
-## Next (After Stage 0)
-
-### Stage 1 — MVP Demo (TARGET: Hours 4–16)
-
-**Ethan (Backend):**
-- [ ] POST /api/drafts — save draft endpoint
-- [ ] POST /api/ai/coach — AI coach endpoint
-- [ ] POST /api/sessions/:id/submit — submit endpoint
-- [ ] POST /api/scoring/generate — scoring engine
-- [ ] GET /api/tester/queue — review queue
-- [ ] GET /api/tester/review/:sessionId — review data
-- [ ] POST /api/scoring/human — save human scores
-- [ ] GET /api/learner/dashboard — dashboard data
-- [ ] GET /api/learner/percentiles — percentile computation
-
-**Adam (Frontend):**
-- [ ] Writing editor component
-- [ ] AI coach chat panel with guided buttons
-- [ ] Draft sidebar with checkpoint list
-- [ ] Submit dialog with reflection
-- [ ] Tester review queue page
-- [ ] Split-view grader page
-- [ ] Manual scoring panel
-- [ ] Learner dashboard (radar chart, focus areas, drills)
-- [ ] Percentile card and histogram
+| Anthropic API key | Ethan | Using canned fallback provider | Resolved |
 
 ---
 
@@ -80,16 +82,17 @@ _Move tasks here when done._
 
 | Item | Status | Notes |
 |------|--------|-------|
-| Tester can create assignment | :x: | Stage 1 |
-| Learner can write + save drafts | :x: | Stage 1 |
-| AI coach works | :x: | Stage 1 |
-| Learner can submit | :x: | Stage 1 |
-| Scoring engine generates scores | :x: | Stage 1 |
-| Receipts display (rubric delta, prompt trace) | :x: | Stage 1 |
-| Tester can review + override scores | :x: | Stage 1 |
-| Learner dashboard loads | :x: | Stage 1 |
-| Percentile card shows | :x: | Stage 1 |
-| Coding workspace works | :x: | Stage 1 (should have) |
+| Tester can create assignment | :white_check_mark: | Done |
+| Learner can write + save drafts | :white_check_mark: | Done |
+| AI coach works | :white_check_mark: | Done (with canned fallback) |
+| Learner can submit | :white_check_mark: | Done |
+| Scoring engine generates scores | :white_check_mark: | Done |
+| Receipts display (rubric delta, prompt trace) | :white_check_mark: | Done |
+| Tester can review + override scores | :white_check_mark: | Done |
+| Learner dashboard loads | :white_check_mark: | Done |
+| Percentile card shows | :white_check_mark: | Done |
+| Coding workspace works | :white_check_mark: | Done (Monaco editor) |
+| Learner sees reviewed submissions | :white_check_mark: | Done |
 | Seed data tells compelling story | :x: | Stage 2 |
 | Loading states on all pages | :x: | Stage 2 |
 | Demo rehearsed 2+ times | :x: | Stage 2 |
