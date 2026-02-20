@@ -24,6 +24,7 @@ interface AiCoachPanelProps {
   onApply: (interactionId: string, proposalId: string) => void;
   onReject: (interactionId: string, proposalId: string) => void;
   loading: boolean;
+  errorMessage?: string | null;
   aiMode: string;
   sessionType: string;
   hasSelection: boolean;
@@ -49,6 +50,7 @@ export function AiCoachPanel({
   onApply,
   onReject,
   loading,
+  errorMessage,
   aiMode,
   sessionType,
   hasSelection,
@@ -136,6 +138,11 @@ export function AiCoachPanel({
       </div>
 
       <div className="p-3 border-t border-slate-100 space-y-2">
+        {errorMessage && (
+          <div className="text-[11px] text-red-700 bg-red-50 border border-red-100 rounded px-2 py-1">
+            {errorMessage}
+          </div>
+        )}
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}

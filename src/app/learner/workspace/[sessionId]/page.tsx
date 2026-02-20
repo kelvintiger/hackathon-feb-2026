@@ -91,6 +91,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
   const [selectedDraft, setSelectedDraft] = useState<DraftSummary | null>(null);
   const [language, setLanguage] = useState("javascript");
   const [selectedText, setSelectedText] = useState("");
+  const [aiError, setAiError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState(false);
   const autosaveRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastSavedContent = useRef("");
@@ -180,6 +181,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
 
     setAiMessages((m) => [...m, { role: "user", text: promptText, type: promptType }]);
     setAiLoading(true);
+    setAiError(null);
     const userId = session.learner.id;
     try {
       const res = await fetch("/api/ai/coach", {
@@ -196,6 +198,18 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
           selection: selectedText || undefined,
         }),
       });
+      if (!res.ok) {
+        let errorText = "Failed to get AI response.";
+        try {
+          const errData = await res.json();
+          if (errData?.error) errorText = errData.error;
+        } catch {
+          // ignore
+        }
+        setAiError(errorText);
+        setAiMessages((m) => [...m, { role: "ai", text: "I couldn't process that request right now. Please try again." }]);
+        return;
+      }
       const data = await res.json();
       setAiMessages((m) => [...m, {
         role: "ai",
@@ -204,18 +218,32 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
         editStatus: data.proposal ? "PROPOSED" : undefined,
         proposal: data.proposal ?? null,
       }]);
+    } catch {
+      setAiError("Network error while contacting AI. You can continue editing manually.");
+      setAiMessages((m) => [...m, { role: "ai", text: "Network issue detected. Please retry." }]);
     } finally { setAiLoading(false); }
   }
 
   async function handleApply(interactionId: string, proposalId: string) {
     if (!session) return;
     const userId = session.learner.id;
+    setAiError(null);
     const res = await fetch("/api/ai/coach/apply", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-user-id": userId },
       body: JSON.stringify({ sessionId: session.id, interactionId, proposalId }),
     });
-    if (!res.ok) return;
+    if (!res.ok) {
+      let errorText = "Failed to apply proposal.";
+      try {
+        const errData = await res.json();
+        if (errData?.error) errorText = errData.error;
+      } catch {
+        // ignore
+      }
+      setAiError(errorText);
+      return;
+    }
     const data = await res.json();
     setSelectedDraft(null);
     setContent(data.content);
@@ -229,12 +257,23 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
   async function handleReject(interactionId: string, proposalId: string) {
     if (!session) return;
     const userId = session.learner.id;
+    setAiError(null);
     const res = await fetch("/api/ai/coach/reject", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-user-id": userId },
       body: JSON.stringify({ sessionId: session.id, interactionId, proposalId }),
     });
-    if (!res.ok) return;
+    if (!res.ok) {
+      let errorText = "Failed to reject proposal.";
+      try {
+        const errData = await res.json();
+        if (errData?.error) errorText = errData.error;
+      } catch {
+        // ignore
+      }
+      setAiError(errorText);
+      return;
+    }
     setAiMessages((prev) =>
       prev.map((m) => (m.interactionId === interactionId ? { ...m, editStatus: "REJECTED" } : m))
     );
@@ -307,6 +346,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
             onApply={handleApply}
             onReject={handleReject}
             loading={aiLoading}
+            errorMessage={aiError}
             aiMode={session.assignment.aiMode}
             sessionType={session.assignment.type}
             hasSelection={selectedText.trim().length > 0}
