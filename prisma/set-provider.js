@@ -7,6 +7,18 @@
 const fs = require("fs");
 const path = require("path");
 
+// Load .env file manually (no dotenv dependency needed)
+const envPath = path.join(__dirname, "..", ".env");
+if (fs.existsSync(envPath)) {
+  const envContent = fs.readFileSync(envPath, "utf-8");
+  for (const line of envContent.split("\n")) {
+    const match = line.match(/^\s*([\w]+)\s*=\s*"?(.*?)"?\s*$/);
+    if (match && !process.env[match[1]]) {
+      process.env[match[1]] = match[2];
+    }
+  }
+}
+
 const schemaPath = path.join(__dirname, "schema.prisma");
 const dbUrl = process.env.DATABASE_URL || "";
 
