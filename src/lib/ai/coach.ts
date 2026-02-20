@@ -55,15 +55,24 @@ export async function sendCoachMessage({
   return { text: response.text, model: response.model };
 }
 
-function buildFallbackProposal(currentContent: string, selection: string | undefined): Omit<AiEditProposal, "proposalId"> {
-  const target = selection && selection.trim().length > 0 ? selection : currentContent.slice(0, 200);
-  const rewritten = target.length > 0
-    ? `${target}\n\n[Improved: make this clearer, more specific, and aligned to the rubric.]`
-    : "[Start by drafting one clear thesis sentence, then add one supporting example.]";
+function buildFallbackProposal(
+  currentContent: string,
+  selection: string | undefined,
+  target: "selection" | "draft"
+): Omit<AiEditProposal, "proposalId"> {
+  const selected = selection?.trim() ?? "";
+  const rewrittenSelection = selected.length > 0
+    ? `${selected}\n\n[Improved: make this clearer, more specific, and aligned to the rubric.]`
+    : "[Improve this section for clarity and rubric alignment.]";
+  const rewrittenDraft = currentContent.length > 0
+    ? `${currentContent}\n\n[Revision note: tighten naming, add edge-case handling, and simplify structure.]`
+    : "[Start by drafting one clear solution, then add one supporting test.]";
 
   return {
+    target,
+    originalSelection: target === "selection" ? selected : undefined,
     summary: "Drafted a small improvement to clarity and specificity.",
-    proposedContent: rewritten,
+    proposedContent: target === "selection" ? rewrittenSelection : rewrittenDraft,
     learningNudge: "Why is this version stronger than your original wording?",
   };
 }
@@ -74,20 +83,26 @@ export async function sendCoachEditProposal({
   currentContent,
   selection,
   language,
+  target,
 }: {
   systemPrompt: string;
   userMessage: string;
   currentContent: string;
   selection?: string;
   language?: string;
+  target: "selection" | "draft";
 }): Promise<{ assistantMessage: string; proposal: Omit<AiEditProposal, "proposalId">; model: string }> {
   if (!hasAiProvider()) {
     return {
       assistantMessage: "I drafted an edit proposal for you.",
-      proposal: buildFallbackProposal(currentContent, selection),
+      proposal: buildFallbackProposal(currentContent, selection, target),
       model: "canned",
     };
   }
+
+  const outputInstruction = target === "selection"
+    ? `proposedContent must be ONLY replacement text for the selected snippet (not the whole document).`
+    : `proposedContent must be the full revised document/code.`;
 
   const provider = getProvider();
   let response;
@@ -100,7 +115,8 @@ Return only valid JSON:
   "summary": "<one-line edit summary>",
   "proposedContent": "<the full proposed replacement content>",
   "learningNudge": "<short learning question>"
-}`,
+}
+${outputInstruction}`,
       maxTokens: 2048,
       messages: [{
         role: "user",
@@ -120,7 +136,7 @@ ${currentContent.substring(0, 8000)}
     console.error("sendCoachEditProposal: provider.complete() threw:", e);
     return {
       assistantMessage: "I drafted an edit proposal for you.",
-      proposal: buildFallbackProposal(currentContent, selection),
+      proposal: buildFallbackProposal(currentContent, selection, target),
       model: "error",
     };
   }
@@ -137,6 +153,8 @@ ${currentContent.substring(0, 8000)}
     return {
       assistantMessage: parsed.assistantMessage ?? "I drafted an edit proposal for you.",
       proposal: {
+        target,
+        originalSelection: target === "selection" ? (selection ?? "") : undefined,
         summary: parsed.summary ?? "Proposed edit",
         proposedContent: parsed.proposedContent,
         learningNudge: parsed.learningNudge ?? "What changed and why?",
@@ -146,7 +164,7 @@ ${currentContent.substring(0, 8000)}
   } catch {
     return {
       assistantMessage: "I drafted an edit proposal for you.",
-      proposal: buildFallbackProposal(currentContent, selection),
+      proposal: buildFallbackProposal(currentContent, selection, target),
       model: response.model,
     };
   }

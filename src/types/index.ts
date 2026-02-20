@@ -92,6 +92,8 @@ export type AiEditStatus = "PROPOSED" | "APPLIED" | "REJECTED";
 
 export interface AiEditProposal {
   proposalId: string;
+  target?: "selection" | "draft";
+  originalSelection?: string;
   summary: string;
   proposedContent: string;
   diffStats?: {

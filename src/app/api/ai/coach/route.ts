@@ -72,17 +72,21 @@ Respond with specific, actionable help. Reference their actual text when possibl
     let proposal: AiEditProposal | null = null;
 
     if (requestIntent === "edit") {
+      const editTarget: "selection" | "draft" = promptType === "edit_selection" ? "selection" : "draft";
       const edit = await sendCoachEditProposal({
         systemPrompt,
         userMessage: prompt,
         currentContent: currentContent ?? "",
         selection,
         language,
+        target: editTarget,
       });
       responseText = edit.assistantMessage;
       model = edit.model;
       proposal = {
         proposalId: "",
+        target: edit.proposal.target,
+        originalSelection: edit.proposal.originalSelection,
         summary: edit.proposal.summary,
         proposedContent: edit.proposal.proposedContent,
         learningNudge: edit.proposal.learningNudge,

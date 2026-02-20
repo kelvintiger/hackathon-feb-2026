@@ -40,12 +40,26 @@ export async function POST(req: NextRequest) {
         orderBy: { version: "desc" },
       });
       const version = (lastDraft?.version ?? -1) + 1;
+      const baseContent = lastDraft?.content ?? "";
+      const target = payload?.target === "selection" ? "selection" : "draft";
+      let nextContent = proposedContent;
+      if (target === "selection") {
+        const originalSelection = typeof payload?.originalSelection === "string" ? payload.originalSelection : "";
+        if (!originalSelection) {
+          throw new Error("Missing original selection context");
+        }
+        const idx = baseContent.indexOf(originalSelection);
+        if (idx === -1) {
+          throw new Error("Selection not found in latest draft");
+        }
+        nextContent = `${baseContent.slice(0, idx)}${proposedContent}${baseContent.slice(idx + originalSelection.length)}`;
+      }
 
       const draft = await tx.draft.create({
         data: {
           sessionId,
           version,
-          content: proposedContent,
+          content: nextContent,
           isAutoSave: false,
           source: "AI_APPLY",
           sourceInteractionId: interactionId,
@@ -74,7 +88,10 @@ export async function POST(req: NextRequest) {
       },
       content: result.content,
     });
-  } catch {
+  } catch (e) {
+    if (e instanceof Error && (e.message === "Missing original selection context" || e.message === "Selection not found in latest draft")) {
+      return NextResponse.json({ error: e.message }, { status: 409 });
+    }
     return NextResponse.json({ error: "Failed to apply proposal" }, { status: 500 });
   }
 }
