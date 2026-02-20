@@ -2,17 +2,29 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle } from "lucide-react";
-import type { DraftSummary } from "@/types";
+import { CheckCircle, FileText, ListChecks } from "lucide-react";
+import type { DraftSummary, RubricDimension } from "@/types";
 import { DraftSidebar } from "@/components/workspace/DraftSidebar";
 import { EditorSection } from "@/components/workspace/EditorSection";
 import { AiCoachPanel } from "@/components/workspace/AiCoachPanel";
 import { SubmitDialog } from "@/components/workspace/SubmitDialog";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import { AssignmentReference } from "@/components/shared/AssignmentReference";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type SessionData = {
   id: string;
-  assignment: { title: string; type: string; aiMode: string };
+  assignment: {
+    title: string;
+    description: string;
+    type: string;
+    rubric: RubricDimension[];
+    constraints: string | null;
+    aiMode: string;
+    outputWeight: number;
+    effortWeight: number;
+  };
   learner: { id: string; name: string };
   status: string;
   drafts: DraftSummary[];
@@ -89,6 +101,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
   const [showSubmit, setShowSubmit] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [selectedDraft, setSelectedDraft] = useState<DraftSummary | null>(null);
+  const [showAssignmentReference, setShowAssignmentReference] = useState(false);
   const [language, setLanguage] = useState("javascript");
   const [selectedText, setSelectedText] = useState("");
   const [aiError, setAiError] = useState<string | null>(null);
@@ -318,6 +331,19 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
         <span className="text-sm font-semibold text-slate-900 truncate">{session.assignment.title}</span>
         <span className="text-slate-300 text-xs">·</span>
         <span className="text-xs text-slate-500 uppercase tracking-wider">{session.assignment.type}</span>
+        <span className="text-slate-300 text-xs">·</span>
+        <span className="text-xs text-slate-500">{session.assignment.rubric.length} rubric dimensions</span>
+        <div className="ml-auto">
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 text-xs"
+            onClick={() => setShowAssignmentReference(true)}
+          >
+            <FileText className="h-3.5 w-3.5 mr-1.5" />
+            Prompt & Rubric
+          </Button>
+        </div>
       </div>
 
       {/* Workspace panels */}
@@ -354,6 +380,26 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
         </ErrorBoundary>
         <SubmitDialog open={showSubmit} onClose={() => setShowSubmit(false)} onSubmit={handleSubmit} submitting={submitting} />
       </div>
+      <Dialog open={showAssignmentReference} onOpenChange={setShowAssignmentReference}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-hidden">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ListChecks className="h-4 w-4 text-slate-600" />
+              Assignment Reference
+            </DialogTitle>
+          </DialogHeader>
+          <div className="overflow-y-auto pr-1">
+            <AssignmentReference
+              title={session.assignment.title}
+              description={session.assignment.description}
+              constraints={session.assignment.constraints}
+              rubric={session.assignment.rubric}
+              outputWeight={session.assignment.outputWeight}
+              effortWeight={session.assignment.effortWeight}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
