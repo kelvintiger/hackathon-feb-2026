@@ -23,11 +23,13 @@ interface AiCoachPanelProps {
   onSend: (text: string, type: string) => void;
   onApply: (interactionId: string, proposalId: string) => void;
   onReject: (interactionId: string, proposalId: string) => void;
+  onClearSelection?: () => void;
   loading: boolean;
   errorMessage?: string | null;
   aiMode: string;
   sessionType: string;
   hasSelection: boolean;
+  selectedText?: string;
 }
 
 const WRITING_PROMPTS = [
@@ -151,11 +153,13 @@ export function AiCoachPanel({
   onSend,
   onApply,
   onReject,
+  onClearSelection,
   loading,
   errorMessage,
   aiMode,
   sessionType,
   hasSelection,
+  selectedText,
 }: AiCoachPanelProps) {
   const [input, setInput] = useState("");
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -244,6 +248,22 @@ export function AiCoachPanel({
       </div>
 
       <div className="p-3 border-t border-slate-100 space-y-2">
+        {hasSelection && selectedText && (
+          <div className="rounded-md border border-blue-100 bg-blue-50 px-2 py-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[10px] font-semibold text-blue-700 uppercase tracking-wider">Selected Text Target</p>
+              {onClearSelection && (
+                <button
+                  onClick={onClearSelection}
+                  className="text-[10px] text-blue-600 hover:text-blue-700 underline"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <p className="text-[11px] text-blue-800 mt-1 line-clamp-2 whitespace-pre-wrap">{selectedText}</p>
+          </div>
+        )}
         {errorMessage && (
           <div className="text-[11px] text-red-700 bg-red-50 border border-red-100 rounded px-2 py-1">
             {errorMessage}
