@@ -20,10 +20,22 @@ import {
 
 const STATUS_BADGE: Record<string, string> = {
   SUBMITTED: "bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-100",
-  IN_REVIEW: "bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-100",
+  IN_REVIEW: "bg-orange-100 text-orange-700 border-orange-200 hover:bg-orange-100",
   REVIEWED: "bg-green-100 text-green-700 border-green-200 hover:bg-green-100",
   ACTIVE: "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-100",
 };
+
+const STATUS_LABEL: Record<string, string> = {
+  SUBMITTED: "Submitted",
+  IN_REVIEW: "Needs 2nd Review",
+  REVIEWED: "Reviewed",
+  ACTIVE: "Active",
+};
+
+function getAnonymousLearnerLabel(sessionId: string, index: number): string {
+  const suffix = sessionId.slice(-4).toUpperCase();
+  return `Anonymous Learner ${index + 1} (${suffix})`;
+}
 
 function QueueSkeleton() {
   return (
@@ -72,6 +84,7 @@ function ReviewQueueContent() {
           <p className="text-slate-500 text-sm mt-1">
             {loading ? "Loading..." : `${pending.length} pending · ${items.length} total`}
           </p>
+          <p className="text-slate-400 text-xs mt-1">Blind queue mode: learner identities are hidden until reviewer reveal.</p>
         </div>
       </div>
 
@@ -99,9 +112,9 @@ function ReviewQueueContent() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {items.map((item) => (
+                {items.map((item, index) => (
                   <TableRow key={item.sessionId}>
-                    <TableCell className="font-medium text-slate-900">{item.learner.name}</TableCell>
+                    <TableCell className="font-medium text-slate-900">{getAnonymousLearnerLabel(item.sessionId, index)}</TableCell>
                     <TableCell className="text-slate-600 max-w-[200px] truncate">{item.assignment.title}</TableCell>
                     <TableCell className="text-right font-mono text-slate-700">
                       {item.suggestedOutputScore !== null ? `${item.suggestedOutputScore}` : "—"}
@@ -118,7 +131,7 @@ function ReviewQueueContent() {
                     </TableCell>
                     <TableCell className="text-center">
                       <Badge className={STATUS_BADGE[item.status]}>
-                        {item.status.replace("_", " ")}
+                        {STATUS_LABEL[item.status] ?? item.status.replace("_", " ")}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-slate-500 text-xs" title={item.submittedAt ?? ""}>{formatRelativeTime(item.submittedAt)}</TableCell>
