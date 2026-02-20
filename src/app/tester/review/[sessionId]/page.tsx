@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { ReviewData, HumanScoreDimension } from "@/types";
+import type { ReviewData, HumanScoreDimension, AiConversationAnalysis } from "@/types";
 import { formatDate, formatShortTime } from "@/lib/utils";
 
 export default function ReviewPage({ params }: { params: { sessionId: string } }) {
@@ -142,9 +142,38 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
             {data.aiInteractions.map((ai) => (
               <div key={ai.id} className="flex items-start gap-2">
                 <span className="text-xs text-slate-400 flex-shrink-0 mt-0.5">{formatShortTime(ai.createdAt)}</span>
-                <div>
+                <div className="flex-1 min-w-0">
                   <span className="text-xs bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded">{ai.promptType ?? "custom"}</span>
                   <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{ai.prompt}</p>
+                  {ai.scores && (
+                    <div className="mt-1">
+                      <div className="flex gap-1.5 items-center">
+                        {[
+                          { label: "E", score: ai.scores.engagementScore, color: "bg-blue-400" },
+                          { label: "C", score: ai.scores.criticalThinkingScore, color: "bg-amber-400" },
+                          { label: "D", score: ai.scores.domainKnowledgeScore, color: "bg-purple-400" },
+                          { label: "R", score: ai.scores.revisionIntegrationScore, color: "bg-green-400" },
+                        ].map(({ label, score, color }) => (
+                          <div key={label} className="flex items-center gap-0.5" title={`${label === "E" ? "Engagement" : label === "C" ? "Critical Thinking" : label === "D" ? "Domain Knowledge" : "Revision Integration"}: ${score}/10`}>
+                            <span className="text-[9px] text-slate-400">{label}</span>
+                            <div className="w-8 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                              <div className={`h-full ${color} rounded-full`} style={{ width: `${(score ?? 0) * 10}%` }} />
+                            </div>
+                            <span className="text-[9px] text-slate-400">{score}</span>
+                          </div>
+                        ))}
+                      </div>
+                      {ai.scores.knowledgeFacts.length > 0 && (
+                        <div className="flex flex-wrap gap-0.5 mt-1">
+                          {ai.scores.knowledgeFacts.map((fact, i) => (
+                            <span key={i} className="text-[9px] bg-purple-50 text-purple-600 px-1 py-0.5 rounded">
+                              {fact}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -155,6 +184,55 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
             </div>
           )}
         </div>
+
+        {/* Conversation Analysis */}
+        {data.receipts?.conversationAnalysis && (() => {
+          const ca = data.receipts.conversationAnalysis;
+          const dims = [
+            { label: "Engagement Quality", data: ca.engagementQuality },
+            { label: "Critical Thinking", data: ca.criticalThinking },
+            { label: "Domain Knowledge", data: ca.domainKnowledge },
+            { label: "Revision Integration", data: ca.revisionIntegration },
+          ] as const;
+          return (
+            <div className="bg-white rounded-lg border border-slate-200 p-3">
+              <p className="text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wider">Conversation Analysis</p>
+              <p className="text-xs text-slate-500 italic mb-3">{ca.overallNarrative}</p>
+              <div className="space-y-3">
+                {dims.map(({ label, data: d }) => (
+                  <div key={label}>
+                    <div className="flex justify-between text-xs text-slate-600 mb-1">
+                      <span>{label}</span>
+                      <span className="font-medium">{d.score}/10</span>
+                    </div>
+                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden mb-1">
+                      <div className="h-full bg-blue-400 rounded-full" style={{ width: `${d.score * 10}%` }} />
+                    </div>
+                    <p className="text-xs text-slate-500">{d.rationale}</p>
+                    {d.evidence.length > 0 && (
+                      <div className="mt-1 space-y-1">
+                        {d.evidence.map((e, i) => (
+                          <blockquote key={i} className="text-xs text-slate-400 italic border-l-2 border-slate-200 pl-2">
+                            &ldquo;{e}&rdquo;
+                          </blockquote>
+                        ))}
+                      </div>
+                    )}
+                    {label === "Domain Knowledge" && "conceptsDemonstrated" in d && (d as typeof ca.domainKnowledge).conceptsDemonstrated.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {(d as typeof ca.domainKnowledge).conceptsDemonstrated.map((c) => (
+                          <span key={c} className="text-[10px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded">
+                            {c}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Diff summary */}
         {data.receipts?.diffSummary && (

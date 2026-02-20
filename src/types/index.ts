@@ -26,9 +26,11 @@ export interface AssignmentSummary {
   aiMode: AiMode;
   outputWeight: number;
   effortWeight: number;
+  dueDate: string | null;
   tester: UserSummary;
   sessionCount: number;
   createdAt: string;
+  userSession?: { id: string; status: SessionStatus } | null;
 }
 
 export interface AssignmentDetail extends AssignmentSummary {
@@ -48,6 +50,26 @@ export interface DraftSummary {
   createdAt: string;
 }
 
+export interface PromptScoreDetail {
+  score: number;
+  rationale: string;
+}
+
+export interface PromptScores {
+  engagementScore: number | null;
+  criticalThinkingScore: number | null;
+  domainKnowledgeScore: number | null;
+  revisionIntegrationScore: number | null;
+  scoreRationale: {
+    engagement: PromptScoreDetail;
+    criticalThinking: PromptScoreDetail;
+    domainKnowledge: PromptScoreDetail;
+    revisionIntegration: PromptScoreDetail;
+  } | null;
+  knowledgeFacts: string[];
+  scoredAt: string | null;
+}
+
 export interface AiInteractionSummary {
   id: string;
   prompt: string;
@@ -56,6 +78,7 @@ export interface AiInteractionSummary {
   activeSection: string | null;
   model: string;
   createdAt: string;
+  scores?: PromptScores;
 }
 
 export interface ScoreDimension {
@@ -94,11 +117,30 @@ export interface PromptTraceSummary {
   directAnswer: number;
 }
 
+export interface ConversationDimensionAnalysis {
+  score: number;
+  rationale: string;
+  evidence: string[];
+}
+
+export interface DomainKnowledgeAnalysis extends ConversationDimensionAnalysis {
+  conceptsDemonstrated: string[];
+}
+
+export interface AiConversationAnalysis {
+  engagementQuality: ConversationDimensionAnalysis;
+  criticalThinking: ConversationDimensionAnalysis;
+  domainKnowledge: DomainKnowledgeAnalysis;
+  revisionIntegration: ConversationDimensionAnalysis;
+  overallNarrative: string;
+}
+
 export interface ReceiptsData {
   rubricDeltas: RubricDelta[];
   diffSummary: DiffSummary;
   promptTraceSummary: PromptTraceSummary;
   reflectionExcerpt: string;
+  conversationAnalysis?: AiConversationAnalysis;
 }
 
 export interface SuggestedScoreResponse {

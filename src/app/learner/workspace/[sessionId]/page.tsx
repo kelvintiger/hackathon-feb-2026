@@ -333,9 +333,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
               →
             </button>
           </div>
-          <p className="text-xs text-slate-400 mt-1.5 text-center">
-            {session.assignment.aiMode} mode · {session.assignment.aiMode === "COACH" ? "Guidance only" : "Assistance allowed"}
-          </p>
+          <p className="text-xs text-slate-400 mt-1.5 text-center">AI assistant</p>
         </div>
       </div>
 

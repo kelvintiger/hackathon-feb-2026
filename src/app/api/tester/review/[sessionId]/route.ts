@@ -53,7 +53,18 @@ export async function GET(_req: NextRequest, { params }: { params: { sessionId: 
       learner: { id: session.learner.id, name: session.learner.name, role: session.learner.role },
       finalDraft: finalDraft ? { id: finalDraft.id, version: finalDraft.version, content: finalDraft.content, isAutoSave: finalDraft.isAutoSave, createdAt: finalDraft.createdAt.toISOString() } : null,
       allDrafts: session.drafts.map((d) => ({ id: d.id, version: d.version, content: d.content, isAutoSave: d.isAutoSave, createdAt: d.createdAt.toISOString() })),
-      aiInteractions: session.aiInteractions.map((ai) => ({ id: ai.id, prompt: ai.prompt, response: ai.response, promptType: ai.promptType, activeSection: ai.activeSection, model: ai.model, createdAt: ai.createdAt.toISOString() })),
+      aiInteractions: session.aiInteractions.map((ai) => ({
+        id: ai.id, prompt: ai.prompt, response: ai.response, promptType: ai.promptType, activeSection: ai.activeSection, model: ai.model, createdAt: ai.createdAt.toISOString(),
+        scores: ai.scoredAt ? {
+          engagementScore: ai.engagementScore,
+          criticalThinkingScore: ai.criticalThinkingScore,
+          domainKnowledgeScore: ai.domainKnowledgeScore,
+          revisionIntegrationScore: ai.revisionIntegrationScore,
+          scoreRationale: ai.scoreRationale ? JSON.parse(ai.scoreRationale) : null,
+          knowledgeFacts: ai.knowledgeFacts ? JSON.parse(ai.knowledgeFacts) : [],
+          scoredAt: ai.scoredAt.toISOString(),
+        } : undefined,
+      })),
       suggestedScores: {
         output: outputSuggested ? { id: outputSuggested.id, type: "OUTPUT", dimensions: JSON.parse(outputSuggested.dimensions), totalScore: outputSuggested.totalScore, confidence: outputSuggested.confidence } : null,
         effort: effortSuggested ? { id: effortSuggested.id, type: "EFFORT", dimensions: JSON.parse(effortSuggested.dimensions), totalScore: effortSuggested.totalScore, confidence: effortSuggested.confidence } : null,

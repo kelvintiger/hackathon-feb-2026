@@ -77,37 +77,3 @@ function levenshteinApprox(a: string, b: string): number {
   return Math.abs(a.length - b.length) + (a.substring(0, 200) !== b.substring(0, 200) ? 50 : 0);
 }
 
-export function computeEffortScore(receipts: ReceiptsData): {
-  dimensions: { dimension: string; score: number; maxScore: number; rationale: string }[];
-  totalScore: number;
-} {
-  // Rubric improvement score (dominant signal)
-  const avgDelta = receipts.rubricDeltas.length > 0
-    ? receipts.rubricDeltas.reduce((sum, d) => sum + d.delta, 0) / receipts.rubricDeltas.length
-    : 0;
-  const rubricScore = Math.min(10, Math.max(0, Math.round(avgDelta * 2.5 + 2)));
-
-  // Meaningful revisions score
-  const { meaningfulRevisions, totalCheckpoints } = receipts.diffSummary;
-  const revisionScore = Math.min(10, Math.round(meaningfulRevisions * 2.5));
-
-  // AI usage quality
-  const { totalPrompts, learningOriented } = receipts.promptTraceSummary;
-  const aiScore = totalPrompts === 0 ? 5 : Math.round((learningOriented / totalPrompts) * 10);
-
-  // Reflection quality (word count heuristic)
-  const wordCount = receipts.reflectionExcerpt.split(" ").filter(Boolean).length;
-  const reflectionScore = Math.min(10, Math.round(wordCount / 5));
-
-  const totalScore = rubricScore + revisionScore + aiScore + reflectionScore;
-
-  return {
-    dimensions: [
-      { dimension: "Rubric Improvement", score: rubricScore, maxScore: 10, rationale: `Average rubric score change: +${avgDelta.toFixed(1)} across all dimensions.` },
-      { dimension: "Meaningful Revisions", score: revisionScore, maxScore: 10, rationale: `${meaningfulRevisions} of ${totalCheckpoints - 1} draft transitions had meaningful changes.` },
-      { dimension: "AI Usage Quality", score: aiScore, maxScore: 10, rationale: `${learningOriented}/${totalPrompts} AI interactions were learning-oriented.` },
-      { dimension: "Reflection Quality", score: reflectionScore, maxScore: 10, rationale: `Reflection contains ~${wordCount} words of insight.` },
-    ],
-    totalScore,
-  };
-}

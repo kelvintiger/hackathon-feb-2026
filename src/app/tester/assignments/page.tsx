@@ -53,7 +53,7 @@ export default function AssignmentsPage() {
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className={`text-xs font-medium px-2 py-0.5 rounded ${TYPE_COLORS[a.type]}`}>{a.type}</span>
-                  <span className="text-xs text-slate-400">{a.aiMode} mode</span>
+
                 </div>
                 <h3 className="font-semibold text-slate-900">{a.title}</h3>
                 <p className="text-sm text-slate-500 mt-0.5">

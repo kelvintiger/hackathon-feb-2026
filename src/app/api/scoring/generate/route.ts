@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { scoreOutput } from "@/lib/scoring/output-scorer";
-import { buildReceipts, computeEffortScore } from "@/lib/scoring/receipts";
+import { buildReceipts } from "@/lib/scoring/receipts";
+import { scoreEffort } from "@/lib/scoring/effort-scorer";
 import type { RubricDimension } from "@/types";
 
 export async function POST(req: NextRequest) {
@@ -61,8 +62,27 @@ export async function POST(req: NextRequest) {
       finalScores,
     });
 
-    // Effort score
-    const { dimensions: effortDimensions, totalScore: effortTotal } = computeEffortScore(receipts);
+    // Effort score (aggregated from per-prompt scores when available)
+    const effortResult = await scoreEffort({
+      aiInteractions: session.aiInteractions.map((ai) => ({
+        prompt: ai.prompt,
+        response: ai.response,
+        promptType: ai.promptType,
+        createdAt: ai.createdAt,
+        engagementScore: ai.engagementScore,
+        criticalThinkingScore: ai.criticalThinkingScore,
+        domainKnowledgeScore: ai.domainKnowledgeScore,
+        revisionIntegrationScore: ai.revisionIntegrationScore,
+        scoreRationale: ai.scoreRationale,
+        knowledgeFacts: ai.knowledgeFacts,
+      })),
+      drafts: session.drafts,
+      reflection: session.reflection,
+      assignmentTitle: session.assignment.title,
+    });
+
+    // Attach conversation analysis to receipts
+    receipts.conversationAnalysis = effortResult.analysis;
 
     const receiptsJson = JSON.stringify(receipts);
 
@@ -82,17 +102,17 @@ export async function POST(req: NextRequest) {
         data: {
           sessionId,
           type: "EFFORT",
-          dimensions: JSON.stringify(effortDimensions),
-          totalScore: effortTotal,
-          receipts: "{}",
-          confidence: 0.7,
+          dimensions: JSON.stringify(effortResult.dimensions),
+          totalScore: effortResult.totalScore,
+          receipts: receiptsJson,
+          confidence: effortResult.confidence,
         },
       }),
     ]);
 
     return NextResponse.json({
       output: { id: outputScore.id, type: "OUTPUT", dimensions: outputDimensions, totalScore: outputTotal, confidence, receipts },
-      effort: { id: effortScore.id, type: "EFFORT", dimensions: effortDimensions, totalScore: effortTotal, confidence: 0.7 },
+      effort: { id: effortScore.id, type: "EFFORT", dimensions: effortResult.dimensions, totalScore: effortResult.totalScore, confidence: effortResult.confidence },
     });
   } catch (e) {
     console.error(e);

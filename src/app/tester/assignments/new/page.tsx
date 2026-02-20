@@ -32,7 +32,7 @@ export default function NewAssignmentPage() {
     description: "",
     type: "WRITING" as "WRITING" | "CODING" | "DOC",
     constraints: "",
-    aiMode: "COACH" as "COACH" | "ASSIST" | "OPEN",
+    dueDate: "",
     outputWeight: 60,
     effortWeight: 40,
   });
@@ -61,7 +61,7 @@ export default function NewAssignmentPage() {
       const res = await fetch("/api/assignments", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-user-id": userId },
-        body: JSON.stringify({ ...form, rubric }),
+        body: JSON.stringify({ ...form, dueDate: form.dueDate || undefined, rubric }),
       });
       if (res.ok) router.push("/tester/assignments");
     } finally {
@@ -127,6 +127,17 @@ export default function NewAssignmentPage() {
           />
         </div>
 
+        {/* Due Date */}
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">Due Date (optional)</label>
+          <input
+            type="datetime-local"
+            value={form.dueDate}
+            onChange={(e) => setForm((f) => ({ ...f, dueDate: e.target.value }))}
+            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
         {/* Rubric */}
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1.5">Rubric</label>
@@ -141,28 +152,6 @@ export default function NewAssignmentPage() {
               </div>
             ))}
           </div>
-        </div>
-
-        {/* AI Mode */}
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1.5">AI Mode</label>
-          <div className="flex gap-2">
-            {(["COACH", "ASSIST", "OPEN"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setForm((f) => ({ ...f, aiMode: m }))}
-                className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${form.aiMode === m ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-700 border-slate-300 hover:border-blue-300"}`}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
-          <p className="text-xs text-slate-400 mt-1.5">
-            {form.aiMode === "COACH" && "AI gives guidance but doesn't write content for the learner"}
-            {form.aiMode === "ASSIST" && "AI can help more directly with content"}
-            {form.aiMode === "OPEN" && "No restrictions on AI use"}
-          </p>
         </div>
 
         {/* Weights */}

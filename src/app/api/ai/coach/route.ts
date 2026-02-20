@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { sendCoachMessage } from "@/lib/ai/coach";
+import { scorePrompt } from "@/lib/scoring/prompt-scorer";
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,21 +20,20 @@ export async function POST(req: NextRequest) {
     const rubric = JSON.parse(session.assignment.rubric);
     const rubricList = rubric.map((r: { dimension: string; maxPoints: number }) => `- ${r.dimension} (${r.maxPoints} pts)`).join("\n");
 
-    const systemPrompt = `You are an AI ${session.assignment.aiMode === "COACH" ? "writing/coding coach" : "assistant"} for an educational assignment.
-Your role is to help the student improve their work through guidance${session.assignment.aiMode === "COACH" ? ", NOT by writing content for them" : ""}.
+    const activeSnippet = activeSection ? `\nThe student has selected this section for discussion:\n---\n${activeSection.substring(0, 500)}\n---\n` : "";
+
+    const systemPrompt = `You are an AI assistant for an educational assignment. Help the student however they ask — write content, debug code, give feedback, or answer questions directly.
 
 Assignment: ${session.assignment.title}
 Rubric dimensions:
 ${rubricList}
 
-AI Mode: ${session.assignment.aiMode} — ${session.assignment.aiMode === "COACH" ? "Give guidance and ask questions, do not write content for the student." : "You may help more directly."}
-
 The student's current work:
 ---
 ${(currentContent ?? "").substring(0, 2000)}
 ---
-
-Respond with specific, constructive feedback. Reference their actual text when possible. Keep responses under 200 words.`;
+${activeSnippet}
+Respond with specific, actionable help. Reference their actual text when possible. Keep responses under 200 words.`;
 
     const { text: responseText, model } = await sendCoachMessage({ systemPrompt, userMessage: prompt });
 
@@ -48,6 +48,40 @@ Respond with specific, constructive feedback. Reference their actual text when p
         model,
       },
     });
+
+    // Fire-and-forget: score this prompt asynchronously
+    const previousInteractions = await db.aiInteraction.findMany({
+      where: { sessionId, id: { not: interaction.id } },
+      orderBy: { createdAt: "desc" },
+      take: 3,
+      select: { prompt: true, response: true },
+    });
+
+    scorePrompt({
+      prompt,
+      response: responseText,
+      promptType: promptType ?? "custom",
+      previousInteractions: previousInteractions.reverse(),
+      currentContent: currentContent ?? null,
+      assignmentTitle: session.assignment.title,
+    }).then(async (scores) => {
+      try {
+        await db.aiInteraction.update({
+          where: { id: interaction.id },
+          data: {
+            engagementScore: scores.engagementScore,
+            criticalThinkingScore: scores.criticalThinkingScore,
+            domainKnowledgeScore: scores.domainKnowledgeScore,
+            revisionIntegrationScore: scores.revisionIntegrationScore,
+            scoreRationale: JSON.stringify(scores.rationale),
+            knowledgeFacts: JSON.stringify(scores.knowledgeFacts),
+            scoredAt: new Date(),
+          },
+        });
+      } catch (e) {
+        console.error("Failed to save prompt scores:", e);
+      }
+    }).catch((e) => console.error("Prompt scoring failed:", e));
 
     return NextResponse.json({
       id: interaction.id,
