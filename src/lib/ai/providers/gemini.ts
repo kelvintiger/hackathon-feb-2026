@@ -25,12 +25,7 @@ export class GeminiProvider implements AiProvider {
       parts: [{ text: m.content }],
     }));
 
-    const result = await generativeModel.generateContent({
-      contents,
-      generationConfig: {
-        maxOutputTokens: request.maxTokens ?? 1024,
-      },
-    });
+    const result = await generativeModel.generateContent({ contents });
 
     const text = result.response.text();
 

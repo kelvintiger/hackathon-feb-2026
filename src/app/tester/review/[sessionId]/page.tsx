@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { CheckCircle } from "lucide-react";
 import type { ReviewData, HumanScoreDimension } from "@/types";
 import { formatDate, formatRelativeTime } from "@/lib/utils";
-import { ReceiptsView } from "@/components/scoring/ReceiptsView";
-import { ManualScoringPanel } from "@/components/scoring/ManualScoringPanel";
+import { PromptTraceTimeline } from "@/components/scoring/PromptTraceTimeline";
+import { RubricScoringCard } from "@/components/scoring/RubricScoringCard";
+import { EffortCriterionCard } from "@/components/scoring/EffortCriterionCard";
 import { FeedbackForm } from "@/components/scoring/FeedbackForm";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 
@@ -17,31 +18,19 @@ function toHumanDim(dim: { dimension: string; score: number }, score = dim.score
 function GraderSkeleton() {
   return (
     <div className="h-full flex overflow-hidden animate-pulse">
-      {/* Left: Artifact skeleton */}
       <div className="flex-1 p-6 border-r border-slate-200 space-y-4">
         <div className="h-5 w-40 bg-slate-200 rounded" />
         <div className="h-4 w-60 bg-slate-100 rounded" />
-        <div className="h-3 w-32 bg-slate-100 rounded" />
         <div className="mt-4 bg-slate-50 rounded-xl p-5 border border-slate-100 space-y-2">
           {[100, 92, 88, 95, 80, 75, 90, 85, 78, 96].map((w, i) => (
             <div key={i} className="h-3 bg-slate-200 rounded" style={{ width: `${w}%` }} />
           ))}
         </div>
       </div>
-      {/* Center: Receipts skeleton */}
-      <div className="w-72 p-4 border-r border-slate-200 space-y-3">
-        <div className="h-3 w-32 bg-slate-200 rounded mb-4" />
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="h-20 bg-slate-100 rounded-lg" />
-        ))}
-      </div>
-      {/* Right: Scoring skeleton */}
       <div className="w-80 p-4 space-y-4">
-        <div className="h-3 w-20 bg-slate-200 rounded" />
         {[1, 2, 3, 4].map((i) => (
           <div key={i} className="h-12 bg-slate-100 rounded-lg" />
         ))}
-        <div className="h-10 bg-slate-200 rounded-lg mt-2" />
       </div>
     </div>
   );
@@ -52,36 +41,76 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
   const [data, setData] = useState<ReviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [outputScores, setOutputScores] = useState<HumanScoreDimension[]>([]);
-  const [effortScores, setEffortScores] = useState<HumanScoreDimension[]>([]);
   const [strengths, setStrengths] = useState(["", ""]);
   const [improvements, setImprovements] = useState(["", ""]);
   const [drillRec, setDrillRec] = useState("evidence");
+  const [effortScores, setEffortScores] = useState<HumanScoreDimension[]>([]);
   const [outputOverride, setOutputOverride] = useState("");
+  const [effortOverride, setEffortOverride] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    fetch(`/api/tester/review/${params.sessionId}`)
-      .then((r) => r.json())
-      .then((d: ReviewData) => {
-        setData(d);
-        setOutputScores(d.humanScores.output?.dimensions ?? d.suggestedScores.output?.dimensions.map(toHumanDim) ?? []);
-        setEffortScores(d.humanScores.effort?.dimensions ?? d.suggestedScores.effort?.dimensions.map(toHumanDim) ?? []);
-        if (d.feedback) {
-          setStrengths([d.feedback.strengths[0] ?? "", d.feedback.strengths[1] ?? ""]);
-          setImprovements([d.feedback.improvements[0] ?? "", d.feedback.improvements[1] ?? ""]);
-          setDrillRec(d.feedback.drillRecommendation ?? "evidence");
-        }
-      })
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    async function loadReview() {
+      const d: ReviewData = await fetch(`/api/tester/review/${params.sessionId}`).then((r) => r.json());
+      if (cancelled) return;
+
+      const submittedAt = d.session.submittedAt ? new Date(d.session.submittedAt) : null;
+      const outputHumanFresh = d.humanScores.output && submittedAt && new Date(d.humanScores.output.createdAt) >= submittedAt;
+      const effortHumanFresh = d.humanScores.effort && submittedAt && new Date(d.humanScores.effort.createdAt) >= submittedAt;
+
+      setData(d);
+      setOutputScores(outputHumanFresh ? d.humanScores.output!.dimensions : (d.suggestedScores.output?.dimensions.map(toHumanDim) ?? []));
+
+      // Build effort scores from the dedicated EffortQ3Score table
+      if (effortHumanFresh) {
+        setEffortScores(d.humanScores.effort!.dimensions);
+      } else if (d.effortQ3Score) {
+        const q3 = d.effortQ3Score;
+        setEffortScores([
+          { dimension: "Engagement Quality", suggestedScore: q3.engagementQuality, finalScore: q3.engagementQuality, reason: "" },
+          { dimension: "Critical Thinking", suggestedScore: q3.criticalThinking, finalScore: q3.criticalThinking, reason: "" },
+          { dimension: "Domain Knowledge", suggestedScore: q3.domainKnowledge, finalScore: q3.domainKnowledge, reason: "" },
+          { dimension: "Revision Integration", suggestedScore: q3.revisionIntegration, finalScore: q3.revisionIntegration, reason: "" },
+        ]);
+        console.log("[review] Loaded effort scores from EffortQ3Score:", q3);
+      } else {
+        console.warn("[review] No EffortQ3Score found — effort section will be empty");
+        setEffortScores([]);
+      }
+
+      if (outputHumanFresh && d.humanScores.output?.overrideReason) {
+        setOutputOverride(d.humanScores.output.overrideReason);
+      }
+      if (effortHumanFresh && d.humanScores.effort?.overrideReason) {
+        setEffortOverride(d.humanScores.effort.overrideReason);
+      }
+
+      if (d.feedback) {
+        setStrengths([d.feedback.strengths[0] ?? "", d.feedback.strengths[1] ?? ""]);
+        setImprovements([d.feedback.improvements[0] ?? "", d.feedback.improvements[1] ?? ""]);
+        setDrillRec(d.feedback.drillRecommendation ?? "evidence");
+      }
+    }
+    loadReview().finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [params.sessionId]);
 
   const outputMax = data?.suggestedScores.output?.dimensions.reduce((s, d) => s + d.maxScore, 0) ?? 20;
-  const effortMax = data?.suggestedScores.effort?.dimensions.reduce((s, d) => s + d.maxScore, 0) ?? 40;
-  const outW = data?.assignment.outputWeight ?? 60;
-  const effW = data?.assignment.effortWeight ?? 40;
   const outputTotal = outputScores.reduce((s, d) => s + d.finalScore, 0);
+  const outputPct = Math.round((outputTotal / outputMax) * 100 * 10) / 10;
+
+  const effortMax = data?.effortQ3Score ? 40 : (data?.suggestedScores.effort?.dimensions.reduce((s, d) => s + d.maxScore, 0) ?? 40);
   const effortTotal = effortScores.reduce((s, d) => s + d.finalScore, 0);
-  const weighted = Math.round(((outputTotal / outputMax) * outW + (effortTotal / effortMax) * effW) * 10) / 10;
+  const effortPct = Math.round((effortTotal / effortMax) * 100 * 10) / 10;
+
+  function updateOutputScore(index: number, updated: HumanScoreDimension) {
+    setOutputScores((prev) => prev.map((d, i) => (i === index ? updated : d)));
+  }
+
+  function updateEffortScore(index: number, updated: HumanScoreDimension) {
+    setEffortScores((prev) => prev.map((d, i) => (i === index ? updated : d)));
+  }
 
   async function handleConfirm() {
     setSaving(true);
@@ -90,7 +119,7 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
     const sid = params.sessionId;
     await Promise.all([
       fetch("/api/scoring/human", { method: "POST", headers: h, body: JSON.stringify({ sessionId: sid, type: "OUTPUT", dimensions: outputScores, totalScore: outputTotal, overrideReason: outputOverride }) }),
-      fetch("/api/scoring/human", { method: "POST", headers: h, body: JSON.stringify({ sessionId: sid, type: "EFFORT", dimensions: effortScores, totalScore: effortTotal }) }),
+      fetch("/api/scoring/human", { method: "POST", headers: h, body: JSON.stringify({ sessionId: sid, type: "EFFORT", dimensions: effortScores, totalScore: effortTotal, overrideReason: effortOverride }) }),
       fetch("/api/feedback", { method: "POST", headers: h, body: JSON.stringify({ sessionId: sid, strengths: strengths.filter(Boolean), improvements: improvements.filter(Boolean), drillRecommendation: drillRec }) }),
     ]);
     await fetch(`/api/tester/review/${sid}/complete`, { method: "POST", headers: h });
@@ -118,62 +147,200 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
     );
   }
 
+  const receipts = data.receipts;
+
   return (
     <div className="h-full flex overflow-hidden">
-      {/* Left: Final artifact */}
-      <ErrorBoundary>
-        <div className="flex-1 overflow-auto p-6 border-r border-slate-200">
-          <div className="max-w-prose">
-            <div className="mb-4">
-              <h2 className="text-2xl font-bold text-slate-900">{data.learner.name}</h2>
-              <p className="text-sm text-slate-500 mt-0.5">{data.assignment.title}</p>
-              {data.session.submittedAt && (
-                <p className="text-xs text-slate-400 mt-1">
-                  Submitted {formatRelativeTime(data.session.submittedAt)} &middot; {formatDate(data.session.submittedAt)}
-                </p>
-              )}
-            </div>
+      {/* Left column: scrollable main content */}
+      <div className="flex-1 overflow-auto">
+        <div className="max-w-3xl mx-auto px-6 py-6 space-y-8">
+
+          {/* Header */}
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900">{data.learner.name}</h2>
+            <p className="text-sm text-slate-500 mt-0.5">{data.assignment.title}</p>
+            {data.session.submittedAt && (
+              <p className="text-xs text-slate-400 mt-1">
+                Submitted {formatRelativeTime(data.session.submittedAt)} &middot; {formatDate(data.session.submittedAt)}
+              </p>
+            )}
+          </div>
+
+          {/* Final draft */}
+          <section>
+            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Final Draft</h3>
             <pre className="whitespace-pre-wrap font-sans text-sm text-slate-800 leading-relaxed bg-white rounded-xl p-5 border border-slate-200">
               {data.finalDraft?.content ?? "No content"}
             </pre>
             {data.session.reflection && (
-              <div className="mt-4 bg-blue-50 border border-blue-100 rounded-xl p-4">
+              <div className="mt-3 bg-blue-50 border border-blue-100 rounded-xl p-4">
                 <p className="text-xs font-medium text-blue-700 uppercase tracking-wider mb-1">Reflection</p>
                 <p className="text-sm text-blue-800 italic">&ldquo;{data.session.reflection}&rdquo;</p>
               </div>
             )}
+          </section>
+
+          {/* Prompt Trace */}
+          <section>
+            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Prompt Trace</h3>
+            <div className="bg-white border border-slate-200 rounded-xl p-4">
+              <ErrorBoundary>
+                <PromptTraceTimeline
+                  interactions={data.aiInteractions}
+                  summary={receipts?.promptTraceSummary}
+                />
+              </ErrorBoundary>
+            </div>
+          </section>
+
+          {/* Rubric Scoring */}
+          <section>
+            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Rubric Scoring</h3>
+            <div className="space-y-3">
+              <ErrorBoundary>
+                {data.assignment.rubric.map((dim, i) => {
+                  const suggested = data.suggestedScores.output?.dimensions.find((d) => d.dimension === dim.dimension);
+                  const humanDim = outputScores[i];
+                  if (!humanDim) return null;
+                  return (
+                    <RubricScoringCard
+                      key={dim.dimension}
+                      rubricDimension={dim}
+                      suggestedDimension={suggested}
+                      value={humanDim}
+                      onChange={(updated) => updateOutputScore(i, updated)}
+                    />
+                  );
+                })}
+              </ErrorBoundary>
+            </div>
+          </section>
+
+          {/* Effort Scoring */}
+          {effortScores.length > 0 && (
+            <section>
+              <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Effort Scoring</h3>
+              <div className="space-y-3">
+                <ErrorBoundary>
+                  {effortScores.map((dim, i) => {
+                    const suggested = data.suggestedScores.effort?.dimensions.find((d) => d.dimension === dim.dimension);
+                    const analysisMap: Record<string, "engagementQuality" | "criticalThinking" | "domainKnowledge" | "revisionIntegration"> = {
+                      "Engagement Quality": "engagementQuality",
+                      "Critical Thinking": "criticalThinking",
+                      "Domain Knowledge": "domainKnowledge",
+                      "Revision Integration": "revisionIntegration",
+                    };
+                    const analysisKey = analysisMap[dim.dimension];
+                    const analysis = analysisKey ? data.effortAnalysis?.[analysisKey] : undefined;
+                    return (
+                      <EffortCriterionCard
+                        key={dim.dimension}
+                        dimension={dim.dimension}
+                        maxScore={suggested?.maxScore ?? 10}
+                        analysis={analysis}
+                        value={dim}
+                        onChange={(updated) => updateEffortScore(i, updated)}
+                      />
+                    );
+                  })}
+                </ErrorBoundary>
+              </div>
+            </section>
+          )}
+
+        </div>
+      </div>
+
+      {/* Right column: sticky summary + feedback */}
+      <div className="w-80 flex-shrink-0 border-l border-slate-200 overflow-auto">
+        <div className="p-4 space-y-4">
+
+          {/* Revision summary */}
+          {receipts?.diffSummary && (
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <p className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-2">Revision Summary</p>
+              <div className="grid grid-cols-2 gap-2 text-center">
+                <div>
+                  <div className="text-xl font-bold text-slate-900">{receipts.diffSummary.totalCheckpoints}</div>
+                  <div className="text-[10px] text-slate-500">checkpoints</div>
+                </div>
+                <div>
+                  <div className="text-xl font-bold text-green-600">{receipts.diffSummary.meaningfulRevisions}</div>
+                  <div className="text-[10px] text-slate-500">meaningful</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Score */}
+          <div className="bg-blue-600 text-white rounded-xl p-4 text-center">
+            <p className="text-[11px] font-semibold uppercase tracking-wider opacity-80 mb-1">Output Score</p>
+            <div className="text-3xl font-bold">{outputPct}%</div>
+            <div className="text-xs opacity-70 mt-1">
+              {outputTotal}/{outputMax}
+            </div>
           </div>
-        </div>
-      </ErrorBoundary>
 
-      {/* Center: Receipts */}
-      <ErrorBoundary>
-        <div className="w-72 overflow-auto border-r border-slate-200 bg-slate-50 p-4">
-          <h3 className="font-semibold text-slate-700 text-xs uppercase tracking-wider mb-3">Evidence & Receipts</h3>
-          <ReceiptsView receipts={data.receipts} aiInteractions={data.aiInteractions} />
-        </div>
-      </ErrorBoundary>
+          {effortScores.length > 0 && (
+            <div className="bg-purple-600 text-white rounded-xl p-4 text-center">
+              <p className="text-[11px] font-semibold uppercase tracking-wider opacity-80 mb-1">Effort Score</p>
+              <div className="text-3xl font-bold">{effortPct}%</div>
+              <div className="text-xs opacity-70 mt-1">
+                {effortTotal}/{effortMax}
+              </div>
+            </div>
+          )}
 
-      {/* Right: Scoring + Feedback */}
-      <ErrorBoundary>
-        <div className="w-80 overflow-auto p-4 space-y-4">
-          <h3 className="font-semibold text-slate-700 text-xs uppercase tracking-wider">Scoring</h3>
-          <ManualScoringPanel
-            outputScores={outputScores} effortScores={effortScores}
-            onOutputScoreChange={setOutputScores} onEffortScoreChange={setEffortScores}
-            outputOverride={outputOverride} onOutputOverrideChange={setOutputOverride}
-            outputMax={outputMax} effortMax={effortMax}
-            outputWeight={outW} effortWeight={effW}
-            weighted={weighted} onConfirm={handleConfirm}
-            saving={saving} alreadyReviewed={(data.session.status as string) === "REVIEWED"}
-          />
-          <FeedbackForm
-            strengths={strengths} improvements={improvements} drillRec={drillRec}
-            onStrengthsChange={setStrengths} onImprovementsChange={setImprovements}
-            onDrillRecChange={setDrillRec}
-          />
+          {/* Output override reason */}
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
+              Output Override Reason
+            </label>
+            <textarea
+              className="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400 resize-none"
+              rows={2}
+              placeholder="Explain any output score override…"
+              value={outputOverride}
+              onChange={(e) => setOutputOverride(e.target.value)}
+            />
+          </div>
+
+          {/* Effort override reason */}
+          {effortScores.length > 0 && (
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
+                Effort Override Reason
+              </label>
+              <textarea
+                className="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400 resize-none"
+                rows={2}
+                placeholder="Explain any effort score override…"
+                value={effortOverride}
+                onChange={(e) => setEffortOverride(e.target.value)}
+              />
+            </div>
+          )}
+
+          {/* Confirm button */}
+          <button
+            onClick={handleConfirm}
+            disabled={saving}
+            className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold text-sm py-2.5 rounded-xl transition-colors"
+          >
+            {saving ? "Saving…" : "Confirm & Complete Review"}
+          </button>
+
+          {/* Feedback form */}
+          <div className="border-t border-slate-200 pt-4">
+            <FeedbackForm
+              strengths={strengths} improvements={improvements} drillRec={drillRec}
+              onStrengthsChange={setStrengths} onImprovementsChange={setImprovements}
+              onDrillRecChange={setDrillRec}
+            />
+          </div>
+
         </div>
-      </ErrorBoundary>
+      </div>
     </div>
   );
 }

@@ -40,7 +40,6 @@ export async function sendCoachMessage({
   const provider = getProvider();
   const response = await provider.complete({
     systemPrompt,
-    maxTokens: 1024,
     messages: [{ role: "user", content: userMessage }],
   });
 

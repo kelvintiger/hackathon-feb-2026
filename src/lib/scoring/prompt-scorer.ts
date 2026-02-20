@@ -7,6 +7,7 @@ interface PromptScorerInput {
   previousInteractions: { prompt: string; response: string }[];
   currentContent: string | null;
   assignmentTitle: string;
+  rubric: { dimension: string; description: string; maxPoints: number }[];
 }
 
 export interface PromptScoreResult {
@@ -15,7 +16,7 @@ export interface PromptScoreResult {
   domainKnowledgeScore: number;
   revisionIntegrationScore: number;
   rationale: {
-    engagement: { score: number; rationale: string };
+    engagementQuality: { score: number; rationale: string };
     criticalThinking: { score: number; rationale: string };
     domainKnowledge: { score: number; rationale: string };
     revisionIntegration: { score: number; rationale: string };
@@ -43,7 +44,7 @@ function fallbackPromptScore(prompt: string): PromptScoreResult {
     domainKnowledgeScore: domain,
     revisionIntegrationScore: revision,
     rationale: {
-      engagement: mkRationale(engagement),
+      engagementQuality: mkRationale(engagement),
       criticalThinking: mkRationale(critical),
       domainKnowledge: mkRationale(domain),
       revisionIntegration: mkRationale(revision),
@@ -52,9 +53,11 @@ function fallbackPromptScore(prompt: string): PromptScoreResult {
   };
 }
 
-const SYSTEM_PROMPT = `You are an educational assessment expert. Score this single student prompt based on the rubric below. Consider the conversation context provided.
+function buildSystemPrompt(rubric: PromptScorerInput["rubric"]): string {
+  const dimensionList = rubric.map((r) => `- "${r.dimension}": ${r.description}`).join("\n");
+  return `You are an educational assessment expert. Score this single student prompt based on the rubric below. Consider the conversation context provided.
 
-Rubric (each dimension 0-10):
+Scoring dimensions (each 0-10):
 
 - Engagement Quality:
   0-2: Copy-paste or minimal effort prompt
@@ -80,7 +83,10 @@ Rubric (each dimension 0-10):
   6-8: Clearly references and applies specific AI suggestions
   9-10: Transforms AI feedback into original improvements, going beyond what was suggested
 
-Also extract specific facts or concepts the student demonstrates knowledge of. Be specific — e.g., "understands u-substitution for integrals", not "knows calculus".
+Assignment rubric dimensions (use EXACT names when classifying):
+${dimensionList}
+
+Identify which rubric dimensions the student's prompt/draft actively demonstrates mastery of. Use only the exact dimension names listed above. Return an empty array if none apply.
 
 Return ONLY valid JSON:
 {
@@ -88,8 +94,9 @@ Return ONLY valid JSON:
   "criticalThinking": { "score": <0-10>, "rationale": "<1 sentence>" },
   "domainKnowledge": { "score": <0-10>, "rationale": "<1 sentence>" },
   "revisionIntegration": { "score": <0-10>, "rationale": "<1 sentence>" },
-  "knowledgeFacts": ["<specific fact/concept>"]
+  "demonstratedRubricDimensions": ["<exact dimension name>"]
 }`;
+}
 
 export async function scorePrompt(input: PromptScorerInput): Promise<PromptScoreResult> {
   if (!hasAiProvider()) {
@@ -117,8 +124,7 @@ ${input.currentContent ? `## Student's Current Draft (excerpt)\n${input.currentC
 
   try {
     const result = await provider.complete({
-      maxTokens: 500,
-      systemPrompt: SYSTEM_PROMPT,
+      systemPrompt: buildSystemPrompt(input.rubric),
       messages: [{ role: "user", content: userPrompt }],
     });
 
@@ -132,18 +138,20 @@ ${input.currentContent ? `## Student's Current Draft (excerpt)\n${input.currentC
     const domain = clamp(parsed.domainKnowledge?.score ?? 3, 0, 10);
     const revision = clamp(parsed.revisionIntegration?.score ?? 3, 0, 10);
 
+    console.log(`[prompt-scorer] Scored prompt: E=${engagement} C=${critical} D=${domain} R=${revision}`);
+
     return {
       engagementScore: engagement,
       criticalThinkingScore: critical,
       domainKnowledgeScore: domain,
       revisionIntegrationScore: revision,
       rationale: {
-        engagement: { score: engagement, rationale: parsed.engagementQuality?.rationale ?? "" },
+        engagementQuality: { score: engagement, rationale: parsed.engagementQuality?.rationale ?? "" },
         criticalThinking: { score: critical, rationale: parsed.criticalThinking?.rationale ?? "" },
         domainKnowledge: { score: domain, rationale: parsed.domainKnowledge?.rationale ?? "" },
         revisionIntegration: { score: revision, rationale: parsed.revisionIntegration?.rationale ?? "" },
       },
-      knowledgeFacts: Array.isArray(parsed.knowledgeFacts) ? parsed.knowledgeFacts : [],
+      knowledgeFacts: Array.isArray(parsed.demonstratedRubricDimensions) ? parsed.demonstratedRubricDimensions : [],
     };
   } catch {
     return fallbackPromptScore(input.prompt);

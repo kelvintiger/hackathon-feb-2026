@@ -1,4 +1,3 @@
-import { getProvider, hasAiProvider } from "@/lib/ai";
 import type { AiConversationAnalysis, ScoreDimension } from "@/types";
 
 interface EffortScorerInput {
@@ -17,6 +16,7 @@ interface EffortScorerInput {
   drafts: { version: number; content: string; isAutoSave: boolean; createdAt: Date | string }[];
   reflection: string | null;
   assignmentTitle: string;
+  rubric: { dimension: string; description: string; maxPoints: number }[];
 }
 
 interface EffortScoreResult {
@@ -30,64 +30,53 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(v)));
 }
 
-function fallbackEffortScore(
-  interactions: EffortScorerInput["aiInteractions"],
-  reflection: string | null
-): EffortScoreResult {
-  const count = interactions.length;
-  const reflectionWords = (reflection ?? "").split(" ").filter(Boolean).length;
-
-  const engagement = Math.min(10, Math.round(count * 1.5));
-  const critical = Math.min(10, Math.round(count * 0.8));
-  const domain = Math.min(10, Math.round(count * 0.6 + reflectionWords * 0.1));
-  const revision = Math.min(10, Math.round(count * 0.5));
-
-  const analysis: AiConversationAnalysis = {
-    engagementQuality: { score: engagement, rationale: "Heuristic: based on interaction count.", evidence: [] },
-    criticalThinking: { score: critical, rationale: "Heuristic: based on interaction count.", evidence: [] },
-    domainKnowledge: { score: domain, rationale: "Heuristic: based on interaction count and reflection length.", evidence: [], conceptsDemonstrated: [] },
-    revisionIntegration: { score: revision, rationale: "Heuristic: based on interaction count.", evidence: [] },
-    overallNarrative: "AI-powered analysis unavailable. Scores are heuristic estimates.",
-  };
-
-  return {
-    analysis,
-    dimensions: [
-      { dimension: "Engagement Quality", score: engagement, maxScore: 10, rationale: analysis.engagementQuality.rationale },
-      { dimension: "Critical Thinking", score: critical, maxScore: 10, rationale: analysis.criticalThinking.rationale },
-      { dimension: "Domain Knowledge", score: domain, maxScore: 10, rationale: analysis.domainKnowledge.rationale },
-      { dimension: "Revision Integration", score: revision, maxScore: 10, rationale: analysis.revisionIntegration.rationale },
-    ],
-    totalScore: engagement + critical + domain + revision,
-    confidence: 0.3,
-  };
+// Returns the 3rd-quartile (Q3, 75th percentile) of the provided scores.
+// Scores are sorted ascending; Q3 is the value at index floor(0.75 * (n-1)).
+function q3Score(scores: (number | null)[]): number {
+  const vals = scores.filter((v): v is number => typeof v === "number" && !isNaN(v));
+  if (vals.length === 0) return 0;
+  const sorted = [...vals].sort((a, b) => a - b);
+  const idx = Math.floor(0.75 * (sorted.length - 1));
+  return clamp(sorted[idx], 0, 10);
 }
 
-function aggregateFromPromptScores(interactions: EffortScorerInput["aiInteractions"]): EffortScoreResult {
-  const scored = interactions.filter((i) => i.engagementScore !== null);
+function aggregateFromPromptScores(
+  interactions: EffortScorerInput["aiInteractions"],
+  rubric: EffortScorerInput["rubric"]
+): EffortScoreResult {
+  const scored = interactions.filter((i) => typeof i.engagementScore === "number");
+  const N = interactions.length;
 
-  const avg = (fn: (i: typeof scored[0]) => number | null) => {
-    const vals = scored.map(fn).filter((v): v is number => v !== null);
-    return vals.length > 0 ? clamp(vals.reduce((a, b) => a + b, 0) / vals.length, 0, 10) : 5;
-  };
+  console.log(`[effort-scorer] Aggregating Q3 from ${scored.length}/${N} scored interactions`);
 
-  const engagement = avg((i) => i.engagementScore);
-  const critical = avg((i) => i.criticalThinkingScore);
-  const domain = avg((i) => i.domainKnowledgeScore);
-  const revision = avg((i) => i.revisionIntegrationScore);
+  const engagementQuality = q3Score(scored.map((i) => i.engagementScore));
+  const criticalThinking = q3Score(scored.map((i) => i.criticalThinkingScore));
+  const domainKnowledge = q3Score(scored.map((i) => i.domainKnowledgeScore));
+  const revisionIntegration = q3Score(scored.map((i) => i.revisionIntegrationScore));
 
-  // Collect all knowledge facts, deduplicated
-  const allFacts = new Set<string>();
+  console.log(`[effort-scorer] Q3 scores: engagementQuality=${engagementQuality} criticalThinking=${criticalThinking} domainKnowledge=${domainKnowledge} revisionIntegration=${revisionIntegration}`);
+
+  // Build tag frequency map across all scored interactions
+  const tagFrequencyMap: Record<string, number> = {};
+  for (const r of rubric) tagFrequencyMap[r.dimension] = 0;
   for (const i of scored) {
     if (i.knowledgeFacts) {
       try {
-        const facts: string[] = JSON.parse(i.knowledgeFacts);
-        facts.forEach((f) => allFacts.add(f));
+        const dims: string[] = JSON.parse(i.knowledgeFacts);
+        for (const d of dims) {
+          if (d in tagFrequencyMap) tagFrequencyMap[d]++;
+        }
       } catch { /* ignore */ }
     }
   }
 
-  // Build rationale from individual rationales
+  // Collect all rubric dimensions demonstrated (for conceptsDemonstrated)
+  const allFacts = new Set<string>();
+  for (const key of Object.keys(tagFrequencyMap)) {
+    if (tagFrequencyMap[key] > 0) allFacts.add(key);
+  }
+
+  // Build rationale from individual rationales — uses same keys as scoreRationale JSON
   const buildRationale = (dim: string) => {
     const rationales: string[] = [];
     for (const i of scored.slice(-3)) {
@@ -99,146 +88,76 @@ function aggregateFromPromptScores(interactions: EffortScorerInput["aiInteractio
         } catch { /* ignore */ }
       }
     }
-    return rationales.length > 0 ? `Aggregated from ${scored.length} prompt scores. Recent: ${rationales.join(" ")}` : `Aggregated from ${scored.length} prompt scores.`;
+    return rationales.length > 0 ? `Q3 (75th percentile) of ${scored.length} prompt scores. Recent: ${rationales.join(" ")}` : `Q3 (75th percentile) of ${scored.length} prompt scores.`;
   };
 
+  // Generate verdict
+  const verdict = `${N} interactions scored. Q3 scores — Engagement ${engagementQuality}/10, Critical Thinking ${criticalThinking}/10, Domain Knowledge ${domainKnowledge}/10, Revision Integration ${revisionIntegration}/10.`;
+
+  // Generate warning flags
+  const warningFlags: string[] = [];
+  if (N >= 10 && criticalThinking <= 3) {
+    warningFlags.push("High interaction volume but minimal critical thinking — likely reliance on raw AI output.");
+  }
+  if (N >= 5 && engagementQuality < 4 && criticalThinking < 4 && domainKnowledge < 4 && revisionIntegration < 4) {
+    warningFlags.push("Uniformly low scores across all dimensions — review interactions manually.");
+  }
+
   const analysis: AiConversationAnalysis = {
-    engagementQuality: { score: engagement, rationale: buildRationale("engagement"), evidence: [] },
-    criticalThinking: { score: critical, rationale: buildRationale("criticalThinking"), evidence: [] },
-    domainKnowledge: { score: domain, rationale: buildRationale("domainKnowledge"), evidence: [], conceptsDemonstrated: Array.from(allFacts) },
-    revisionIntegration: { score: revision, rationale: buildRationale("revisionIntegration"), evidence: [] },
-    overallNarrative: `Scores aggregated from ${scored.length} individually-scored prompts.`,
+    engagementQuality: { score: engagementQuality, rationale: buildRationale("engagementQuality"), evidence: [] },
+    criticalThinking: { score: criticalThinking, rationale: buildRationale("criticalThinking"), evidence: [] },
+    domainKnowledge: { score: domainKnowledge, rationale: buildRationale("domainKnowledge"), evidence: [], conceptsDemonstrated: Array.from(allFacts) },
+    revisionIntegration: { score: revisionIntegration, rationale: buildRationale("revisionIntegration"), evidence: [] },
+    overallNarrative: `Scores aggregated from ${scored.length} individually-scored prompts using the Q3 (75th percentile) formula.`,
+    verdict,
+    warningFlags,
+    tagFrequencyMap,
   };
 
   return {
     analysis,
     dimensions: [
-      { dimension: "Engagement Quality", score: engagement, maxScore: 10, rationale: analysis.engagementQuality.rationale },
-      { dimension: "Critical Thinking", score: critical, maxScore: 10, rationale: analysis.criticalThinking.rationale },
-      { dimension: "Domain Knowledge", score: domain, maxScore: 10, rationale: analysis.domainKnowledge.rationale },
-      { dimension: "Revision Integration", score: revision, maxScore: 10, rationale: analysis.revisionIntegration.rationale },
+      { dimension: "Engagement Quality", score: engagementQuality, maxScore: 10, rationale: analysis.engagementQuality.rationale },
+      { dimension: "Critical Thinking", score: criticalThinking, maxScore: 10, rationale: analysis.criticalThinking.rationale },
+      { dimension: "Domain Knowledge", score: domainKnowledge, maxScore: 10, rationale: analysis.domainKnowledge.rationale },
+      { dimension: "Revision Integration", score: revisionIntegration, maxScore: 10, rationale: analysis.revisionIntegration.rationale },
     ],
-    totalScore: engagement + critical + domain + revision,
+    totalScore: engagementQuality + criticalThinking + domainKnowledge + revisionIntegration,
     confidence: Math.min(0.9, 0.5 + scored.length * 0.05),
   };
 }
 
 export async function scoreEffort(input: EffortScorerInput): Promise<EffortScoreResult> {
-  if (input.aiInteractions.length === 0) {
-    return fallbackEffortScore(input.aiInteractions, input.reflection);
-  }
+  const scoredCount = input.aiInteractions.filter((i) => typeof i.engagementScore === "number").length;
+  const totalCount = input.aiInteractions.length;
 
-  // Check if any prompts have been scored
-  const scoredCount = input.aiInteractions.filter((i) => i.engagementScore !== null).length;
+  console.log(`[effort-scorer] scoreEffort called: ${totalCount} interactions, ${scoredCount} scored`);
 
-  if (scoredCount > 0) {
-    return aggregateFromPromptScores(input.aiInteractions);
-  }
-
-  // Fallback: no prompts scored yet, use heuristic
-  if (!hasAiProvider()) {
-    return fallbackEffortScore(input.aiInteractions, input.reflection);
-  }
-
-  // Legacy AI call for when no per-prompt scores exist yet
-  const transcript = buildConversationTranscript(input.aiInteractions);
-  const progression = buildDraftProgression(input.drafts);
-
-  const systemPrompt = `You are an educational assessment expert analyzing how a student engaged with an AI tutor during an assignment. Evaluate the LEARNER's prompts and behavior, not the AI's responses.`;
-
-  const userPrompt = `Assignment: ${input.assignmentTitle}
-
-## Conversation Transcript
-${transcript}
-
-## Draft Progression
-${progression}
-
-${input.reflection ? `## Student Reflection\n${input.reflection.substring(0, 500)}` : ""}
-
-Score the learner on these four dimensions (each 0-10). Return ONLY valid JSON:
-
-{
-  "engagementQuality": { "score": <0-10>, "rationale": "<1-2 sentences>", "evidence": ["<quote>"] },
-  "criticalThinking": { "score": <0-10>, "rationale": "<1-2 sentences>", "evidence": ["<quote>"] },
-  "domainKnowledge": { "score": <0-10>, "rationale": "<1-2 sentences>", "evidence": ["<quote>"], "conceptsDemonstrated": ["<concept>"] },
-  "revisionIntegration": { "score": <0-10>, "rationale": "<1-2 sentences>", "evidence": ["<quote>"] },
-  "overallNarrative": "<2-3 sentence summary>",
-  "confidence": <0.0-1.0>
-}`;
-
-  const provider = getProvider();
-
-  try {
-    const response = await provider.complete({
-      maxTokens: 1500,
-      systemPrompt,
-      messages: [{ role: "user", content: userPrompt }],
-    });
-
-    const jsonMatch = response.text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) throw new Error("No JSON in response");
-
-    const parsed = JSON.parse(jsonMatch[0]);
-
-    const engagement = clamp(parsed.engagementQuality?.score ?? 5, 0, 10);
-    const critical = clamp(parsed.criticalThinking?.score ?? 5, 0, 10);
-    const domain = clamp(parsed.domainKnowledge?.score ?? 5, 0, 10);
-    const revision = clamp(parsed.revisionIntegration?.score ?? 5, 0, 10);
-
-    const analysis: AiConversationAnalysis = {
-      engagementQuality: { score: engagement, rationale: parsed.engagementQuality?.rationale ?? "", evidence: parsed.engagementQuality?.evidence ?? [] },
-      criticalThinking: { score: critical, rationale: parsed.criticalThinking?.rationale ?? "", evidence: parsed.criticalThinking?.evidence ?? [] },
-      domainKnowledge: {
-        score: domain,
-        rationale: parsed.domainKnowledge?.rationale ?? "",
-        evidence: parsed.domainKnowledge?.evidence ?? [],
-        conceptsDemonstrated: parsed.domainKnowledge?.conceptsDemonstrated ?? [],
-      },
-      revisionIntegration: { score: revision, rationale: parsed.revisionIntegration?.rationale ?? "", evidence: parsed.revisionIntegration?.evidence ?? [] },
-      overallNarrative: parsed.overallNarrative ?? "",
+  if (totalCount === 0) {
+    console.warn("[effort-scorer] No AI interactions — returning zero scores");
+    const zeroAnalysis: AiConversationAnalysis = {
+      engagementQuality: { score: 0, rationale: "No AI interactions recorded.", evidence: [] },
+      criticalThinking: { score: 0, rationale: "No AI interactions recorded.", evidence: [] },
+      domainKnowledge: { score: 0, rationale: "No AI interactions recorded.", evidence: [], conceptsDemonstrated: [] },
+      revisionIntegration: { score: 0, rationale: "No AI interactions recorded.", evidence: [] },
+      overallNarrative: "No AI interactions were recorded for this session.",
     };
-
     return {
-      analysis,
+      analysis: zeroAnalysis,
       dimensions: [
-        { dimension: "Engagement Quality", score: engagement, maxScore: 10, rationale: analysis.engagementQuality.rationale },
-        { dimension: "Critical Thinking", score: critical, maxScore: 10, rationale: analysis.criticalThinking.rationale },
-        { dimension: "Domain Knowledge", score: domain, maxScore: 10, rationale: analysis.domainKnowledge.rationale },
-        { dimension: "Revision Integration", score: revision, maxScore: 10, rationale: analysis.revisionIntegration.rationale },
+        { dimension: "Engagement Quality", score: 0, maxScore: 10, rationale: "No AI interactions recorded." },
+        { dimension: "Critical Thinking", score: 0, maxScore: 10, rationale: "No AI interactions recorded." },
+        { dimension: "Domain Knowledge", score: 0, maxScore: 10, rationale: "No AI interactions recorded." },
+        { dimension: "Revision Integration", score: 0, maxScore: 10, rationale: "No AI interactions recorded." },
       ],
-      totalScore: engagement + critical + domain + revision,
-      confidence: parsed.confidence ?? 0.7,
+      totalScore: 0,
+      confidence: 1.0,
     };
-  } catch {
-    return fallbackEffortScore(input.aiInteractions, input.reflection);
   }
-}
 
-function buildConversationTranscript(
-  interactions: EffortScorerInput["aiInteractions"],
-  maxChars: number = 6000
-): string {
-  const lines: string[] = [];
-  for (let i = 0; i < interactions.length; i++) {
-    const ai = interactions[i];
-    const promptSnippet = ai.prompt.substring(0, 300);
-    const responseSnippet = ai.response.substring(0, 400);
-    lines.push(`[${i + 1}] LEARNER: ${promptSnippet}`);
-    lines.push(`    AI: ${responseSnippet}`);
-    lines.push("");
+  if (scoredCount === 0) {
+    console.error(`[effort-scorer] ${totalCount} interactions exist but NONE are scored — prompt scoring may have failed`);
   }
-  const full = lines.join("\n");
-  return full.length > maxChars ? full.substring(0, maxChars) + "\n[...truncated]" : full;
-}
 
-function buildDraftProgression(
-  drafts: EffortScorerInput["drafts"],
-  maxChars: number = 2000
-): string {
-  const manual = [...drafts].filter((d) => !d.isAutoSave).sort((a, b) => a.version - b.version);
-  if (manual.length === 0) return "No manual drafts.";
-  const lines = manual.map((d) => `Draft v${d.version}: ${d.content.substring(0, 200)}...`);
-  const full = lines.join("\n\n");
-  return full.length > maxChars ? full.substring(0, maxChars) + "\n[...truncated]" : full;
+  return aggregateFromPromptScores(input.aiInteractions, input.rubric);
 }

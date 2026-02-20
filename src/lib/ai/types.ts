@@ -7,7 +7,6 @@ export interface AiCompletionRequest {
   model?: string;
   messages: AiMessage[];
   systemPrompt?: string;
-  maxTokens?: number;
 }
 
 export interface AiCompletionResponse {

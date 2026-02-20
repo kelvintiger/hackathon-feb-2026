@@ -25,7 +25,6 @@ export class OpenAiProvider implements AiProvider {
 
     const response = await this.client.chat.completions.create({
       model,
-      max_tokens: request.maxTokens ?? 1024,
       messages,
     });
 

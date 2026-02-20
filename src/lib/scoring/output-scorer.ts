@@ -51,7 +51,6 @@ Return this exact JSON structure:
 
   try {
     const response = await provider.complete({
-      maxTokens: 1024,
       messages: [{ role: "user", content: prompt }],
     });
 

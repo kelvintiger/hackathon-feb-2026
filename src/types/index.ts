@@ -6,10 +6,17 @@ export type SessionStatus = "ACTIVE" | "SUBMITTED" | "IN_REVIEW" | "REVIEWED";
 export type ScoreType = "OUTPUT" | "EFFORT";
 
 // ---- Rubric ----
+export interface RubricLevel {
+  score: number;
+  label: string;
+  description: string;
+}
+
 export interface RubricDimension {
   dimension: string;
   description: string;
   maxPoints: number;
+  levels?: RubricLevel[];
 }
 
 // ---- API Response Types ----
@@ -61,7 +68,7 @@ export interface PromptScores {
   domainKnowledgeScore: number | null;
   revisionIntegrationScore: number | null;
   scoreRationale: {
-    engagement: PromptScoreDetail;
+    engagementQuality: PromptScoreDetail;
     criticalThinking: PromptScoreDetail;
     domainKnowledge: PromptScoreDetail;
     revisionIntegration: PromptScoreDetail;
@@ -133,6 +140,9 @@ export interface AiConversationAnalysis {
   domainKnowledge: DomainKnowledgeAnalysis;
   revisionIntegration: ConversationDimensionAnalysis;
   overallNarrative: string;
+  verdict?: string;
+  warningFlags?: string[];
+  tagFrequencyMap?: Record<string, number>;
 }
 
 export interface ReceiptsData {
@@ -140,7 +150,6 @@ export interface ReceiptsData {
   diffSummary: DiffSummary;
   promptTraceSummary: PromptTraceSummary;
   reflectionExcerpt: string;
-  conversationAnalysis?: AiConversationAnalysis;
 }
 
 export interface SuggestedScoreResponse {
@@ -163,6 +172,20 @@ export interface ReviewQueueItem {
   submittedAt: string;
 }
 
+export interface EffortQ3ScoreData {
+  engagementQuality: number;
+  criticalThinking: number;
+  domainKnowledge: number;
+  revisionIntegration: number;
+  totalScore: number;
+  scoredInteractions: number;
+  totalInteractions: number;
+  confidence: number;
+  narrative: string | null;
+  verdict: string | null;
+  warningFlags: string[];
+}
+
 export interface ReviewData {
   session: {
     id: string;
@@ -181,9 +204,11 @@ export interface ReviewData {
     effort: SuggestedScoreResponse | null;
   };
   humanScores: {
-    output: { dimensions: HumanScoreDimension[]; totalScore: number } | null;
-    effort: { dimensions: HumanScoreDimension[]; totalScore: number } | null;
+    output: { dimensions: HumanScoreDimension[]; totalScore: number; overrideReason?: string | null; createdAt: string } | null;
+    effort: { dimensions: HumanScoreDimension[]; totalScore: number; overrideReason?: string | null; createdAt: string } | null;
   };
+  effortAnalysis: AiConversationAnalysis | null;
+  effortQ3Score: EffortQ3ScoreData | null;
   receipts: ReceiptsData | null;
   feedback: {
     strengths: string[];

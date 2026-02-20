@@ -61,6 +61,7 @@ model Session {
   suggestedScores SuggestedScore[]
   humanScores     HumanScore[]
   feedback        Feedback?
+  effortQ3Score   EffortQ3Score?
 }
 
 model Draft {
@@ -129,6 +130,25 @@ model HumanScore {
   reviewer User    @relation(fields: [reviewerId], references: [id])
 
   @@index([sessionId])
+}
+
+model EffortQ3Score {
+  id                   String   @id @default(cuid())
+  sessionId            String   @unique
+  engagementQuality    Int
+  criticalThinking     Int
+  domainKnowledge      Int
+  revisionIntegration  Int
+  totalScore           Int
+  scoredInteractions   Int      // how many interactions had prompt scores
+  totalInteractions    Int      // total interactions in session
+  confidence           Float
+  narrative            String?  // overallNarrative from analysis
+  verdict              String?
+  warningFlags         String?  // JSON array of strings
+  createdAt            DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id])
 }
 
 model Feedback {

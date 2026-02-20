@@ -78,7 +78,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
         const lastDraft = data.drafts.at(-1);
         if (lastDraft) { setContent(lastDraft.content); lastSavedContent.current = lastDraft.content; }
         if (data.aiInteractions.length > 0) {
-          setAiMessages(data.aiInteractions.flatMap((ai) => [
+          setAiMessages(data.aiInteractions.filter((ai: { response: string }) => ai.response).flatMap((ai: { prompt: string; response: string }) => [
             { role: "user" as const, text: ai.prompt },
             { role: "ai" as const, text: ai.response },
           ]));
@@ -143,7 +143,13 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
         body: JSON.stringify({ sessionId: session.id, prompt: promptText, promptType, currentContent: content, activeSection: selectedText || undefined }),
       });
       const data = await res.json();
-      setAiMessages((m) => [...m, { role: "ai", text: data.response }]);
+      if (!res.ok) {
+        setAiMessages((m) => [...m, { role: "ai", text: `⚠ ${data.error ?? "Something went wrong. Your prompt was saved — try again."}` }]);
+      } else {
+        setAiMessages((m) => [...m, { role: "ai", text: data.response }]);
+      }
+    } catch {
+      setAiMessages((m) => [...m, { role: "ai", text: "⚠ Network error. Your prompt was saved — try again." }]);
     } finally { setAiLoading(false); }
   }
 

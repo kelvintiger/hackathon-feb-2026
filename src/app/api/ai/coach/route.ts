@@ -35,18 +35,37 @@ ${(currentContent ?? "").substring(0, 2000)}
 ${activeSnippet}
 Respond with specific, actionable help. Reference their actual text when possible. Keep responses under 200 words.`;
 
-    const { text: responseText, model } = await sendCoachMessage({ systemPrompt, userMessage: prompt });
-
-    // Log interaction
+    // Persist the prompt immediately so it is never lost, even if the AI call fails
     const interaction = await db.aiInteraction.create({
       data: {
         sessionId,
         prompt,
-        response: responseText,
+        response: "",
         promptType: promptType ?? "custom",
         activeSection: activeSection ?? null,
-        model,
+        model: "pending",
       },
+    });
+
+    let responseText: string;
+    let model: string;
+    try {
+      const result = await sendCoachMessage({ systemPrompt, userMessage: prompt });
+      responseText = result.text;
+      model = result.model;
+    } catch (aiError) {
+      console.error("AI call failed, prompt was saved:", aiError);
+      await db.aiInteraction.update({
+        where: { id: interaction.id },
+        data: { model: "error" },
+      });
+      return NextResponse.json({ error: "AI response failed — your prompt was saved" }, { status: 502 });
+    }
+
+    // Update with the AI response
+    await db.aiInteraction.update({
+      where: { id: interaction.id },
+      data: { response: responseText, model },
     });
 
     // Fire-and-forget: score this prompt asynchronously
@@ -64,6 +83,7 @@ Respond with specific, actionable help. Reference their actual text when possibl
       previousInteractions: previousInteractions.reverse(),
       currentContent: currentContent ?? null,
       assignmentTitle: session.assignment.title,
+      rubric: JSON.parse(session.assignment.rubric),
     }).then(async (scores) => {
       try {
         await db.aiInteraction.update({
@@ -89,7 +109,8 @@ Respond with specific, actionable help. Reference their actual text when possibl
       model,
       createdAt: interaction.createdAt.toISOString(),
     });
-  } catch {
+  } catch (e) {
+    console.error("Coach route error:", e);
     return NextResponse.json({ error: "Failed to get AI response" }, { status: 500 });
   }
 }

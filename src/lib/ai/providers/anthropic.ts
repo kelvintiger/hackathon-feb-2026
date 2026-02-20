@@ -15,7 +15,7 @@ export class AnthropicProvider implements AiProvider {
 
     const message = await this.client.messages.create({
       model,
-      max_tokens: request.maxTokens ?? 1024,
+      max_tokens: 4096,
       system: request.systemPrompt ?? undefined,
       messages: request.messages.map((m) => ({ role: m.role, content: m.content })),
     });

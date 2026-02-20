@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import type { ReceiptsData } from "@/types";
+import type { AiConversationAnalysis, ReceiptsData } from "@/types";
 
 export async function GET(_req: NextRequest, { params }: { params: { sessionId: string } }) {
   try {
@@ -14,6 +14,7 @@ export async function GET(_req: NextRequest, { params }: { params: { sessionId: 
         suggestedScores: true,
         humanScores: true,
         feedback: true,
+        effortQ3Score: true,
       },
     });
 
@@ -29,6 +30,11 @@ export async function GET(_req: NextRequest, { params }: { params: { sessionId: 
     let receipts: ReceiptsData | null = null;
     if (outputSuggested?.receipts && outputSuggested.receipts !== "{}") {
       try { receipts = JSON.parse(outputSuggested.receipts); } catch { /* ignore */ }
+    }
+
+    let effortAnalysis: AiConversationAnalysis | null = null;
+    if (effortSuggested?.receipts) {
+      try { effortAnalysis = JSON.parse(effortSuggested.receipts); } catch { /* ignore */ }
     }
 
     return NextResponse.json({
@@ -70,9 +76,23 @@ export async function GET(_req: NextRequest, { params }: { params: { sessionId: 
         effort: effortSuggested ? { id: effortSuggested.id, type: "EFFORT", dimensions: JSON.parse(effortSuggested.dimensions), totalScore: effortSuggested.totalScore, confidence: effortSuggested.confidence } : null,
       },
       humanScores: {
-        output: outputHuman ? { dimensions: JSON.parse(outputHuman.dimensions), totalScore: outputHuman.totalScore, overrideReason: outputHuman.overrideReason } : null,
-        effort: effortHuman ? { dimensions: JSON.parse(effortHuman.dimensions), totalScore: effortHuman.totalScore } : null,
+        output: outputHuman ? { dimensions: JSON.parse(outputHuman.dimensions), totalScore: outputHuman.totalScore, overrideReason: outputHuman.overrideReason, createdAt: outputHuman.createdAt.toISOString() } : null,
+        effort: effortHuman ? { dimensions: JSON.parse(effortHuman.dimensions), totalScore: effortHuman.totalScore, overrideReason: effortHuman.overrideReason, createdAt: effortHuman.createdAt.toISOString() } : null,
       },
+      effortAnalysis,
+      effortQ3Score: session.effortQ3Score ? {
+        engagementQuality: session.effortQ3Score.engagementQuality,
+        criticalThinking: session.effortQ3Score.criticalThinking,
+        domainKnowledge: session.effortQ3Score.domainKnowledge,
+        revisionIntegration: session.effortQ3Score.revisionIntegration,
+        totalScore: session.effortQ3Score.totalScore,
+        scoredInteractions: session.effortQ3Score.scoredInteractions,
+        totalInteractions: session.effortQ3Score.totalInteractions,
+        confidence: session.effortQ3Score.confidence,
+        narrative: session.effortQ3Score.narrative,
+        verdict: session.effortQ3Score.verdict,
+        warningFlags: session.effortQ3Score.warningFlags ? JSON.parse(session.effortQ3Score.warningFlags) : [],
+      } : null,
       receipts,
       feedback: session.feedback ? {
         strengths: JSON.parse(session.feedback.strengths),

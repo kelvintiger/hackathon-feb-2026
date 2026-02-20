@@ -31,11 +31,40 @@ export function PromptTraceTimeline({ interactions, summary }: PromptTraceTimeli
             <span className="text-[10px] text-slate-400 flex-shrink-0 mt-0.5 w-12 text-right">
               {formatShortTime(ai.createdAt)}
             </span>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <span className={`inline-block text-[10px] font-medium px-1.5 py-0.5 rounded ${colorClass}`}>
                 {type}
               </span>
-              <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{ai.prompt}</p>
+              <p className="text-xs text-slate-500 mt-0.5">{ai.prompt}</p>
+              {ai.scores && (
+                <div className="mt-1">
+                  <div className="flex gap-1.5 items-center">
+                    {[
+                      { label: "E", score: ai.scores.engagementScore, color: "bg-blue-400" },
+                      { label: "C", score: ai.scores.criticalThinkingScore, color: "bg-amber-400" },
+                      { label: "D", score: ai.scores.domainKnowledgeScore, color: "bg-purple-400" },
+                      { label: "R", score: ai.scores.revisionIntegrationScore, color: "bg-green-400" },
+                    ].map(({ label, score, color }) => (
+                      <div key={label} className="flex items-center gap-0.5" title={`${label === "E" ? "Engagement" : label === "C" ? "Critical Thinking" : label === "D" ? "Domain Knowledge" : "Revision Integration"}: ${score}/10`}>
+                        <span className="text-[9px] text-slate-400">{label}</span>
+                        <div className="w-8 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                          <div className={`h-full ${color} rounded-full`} style={{ width: `${(score ?? 0) * 10}%` }} />
+                        </div>
+                        <span className="text-[9px] text-slate-400">{score}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {ai.scores.knowledgeFacts.length > 0 && (
+                    <div className="flex flex-wrap gap-0.5 mt-1">
+                      {ai.scores.knowledgeFacts.map((dimension, i) => (
+                        <span key={i} className="text-[9px] bg-purple-50 text-purple-600 px-1 py-0.5 rounded" title={`Rubric dimension: ${dimension}`}>
+                          {dimension}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         );
