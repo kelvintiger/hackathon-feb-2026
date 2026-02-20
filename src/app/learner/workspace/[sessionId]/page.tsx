@@ -51,9 +51,13 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
   const [submitting, setSubmitting] = useState(false);
   const [selectedDraft, setSelectedDraft] = useState<DraftSummary | null>(null);
   const [language, setLanguage] = useState("javascript");
+  const [selectedText, setSelectedText] = useState("");
+  const [saveError, setSaveError] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const autosaveRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastSavedContent = useRef("");
+  const savingRef = useRef(false);
+  const monacoEditorRef = useRef<unknown>(null);
 
   useEffect(() => {
     fetch(`/api/sessions/${params.sessionId}`)
@@ -83,23 +87,46 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
   const saveDraft = useCallback(async (isAutoSave: boolean) => {
     if (!session) return;
     if (isAutoSave && content === lastSavedContent.current) return;
+    if (savingRef.current) return;
+    savingRef.current = true;
     setSaving(!isAutoSave);
+    setSaveError(false);
     const userId = localStorage.getItem("userId") ?? "learner-1";
-    const res = await fetch("/api/drafts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-user-id": userId },
-      body: JSON.stringify({ sessionId: session.id, content, isAutoSave }),
-    });
-    const draft = await res.json();
-    setDrafts((prev) => [...prev, { ...draft, content }]);
-    lastSavedContent.current = content;
-    setSaving(false);
+    try {
+      const res = await fetch("/api/drafts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-user-id": userId },
+        body: JSON.stringify({ sessionId: session.id, content, isAutoSave }),
+      });
+      if (!res.ok) throw new Error("Save failed");
+      const draft = await res.json();
+      setDrafts((prev) => [...prev, { ...draft, content }]);
+      lastSavedContent.current = content;
+    } catch {
+      setSaveError(true);
+      setTimeout(() => setSaveError(false), 4000);
+    } finally {
+      setSaving(false);
+      savingRef.current = false;
+    }
   }, [session, content]);
 
   useEffect(() => {
     autosaveRef.current = setInterval(() => saveDraft(true), 60000);
     return () => { if (autosaveRef.current) clearInterval(autosaveRef.current); };
   }, [saveDraft]);
+
+  // Warn on unsaved changes before leaving
+  useEffect(() => {
+    const handler = (e: BeforeUnloadEvent) => {
+      if (content !== lastSavedContent.current) {
+        saveDraft(true);
+        e.preventDefault();
+      }
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [content, saveDraft]);
 
   async function sendAiMessage(promptText: string, promptType = "custom") {
     if (!promptText.trim() || !session) return;
@@ -111,7 +138,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
       const res = await fetch("/api/ai/coach", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-user-id": userId },
-        body: JSON.stringify({ sessionId: session.id, prompt: promptText, promptType, currentContent: content }),
+        body: JSON.stringify({ sessionId: session.id, prompt: promptText, promptType, currentContent: content, activeSection: selectedText || undefined }),
       });
       const data = await res.json();
       setAiMessages((m) => [...m, { role: "ai", text: data.response }]);
@@ -175,6 +202,9 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
           >
             {saving ? "Saving..." : "Save Checkpoint"}
           </button>
+          {saveError && (
+            <p className="text-xs text-red-500 text-center">Save failed — try again</p>
+          )}
           <button
             onClick={() => setShowSubmit(true)}
             className="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs py-2 rounded-lg font-medium transition-colors"
@@ -216,12 +246,24 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
               theme="vs-light"
               value={displayContent}
               onChange={(v) => !isReadOnly && setContent(v ?? "")}
+              onMount={(editor) => {
+                monacoEditorRef.current = editor;
+                editor.onDidChangeCursorSelection(() => {
+                  const sel = editor.getModel()?.getValueInRange(editor.getSelection()!) ?? "";
+                  setSelectedText(sel);
+                });
+              }}
               options={{ readOnly: isReadOnly, minimap: { enabled: false }, fontSize: 13, lineNumbers: "on", wordWrap: "on", scrollBeyondLastLine: false }}
             />
           ) : (
             <textarea
               value={displayContent}
               onChange={(e) => !isReadOnly && setContent(e.target.value)}
+              onSelect={(e) => {
+                const el = e.currentTarget;
+                const sel = el.value.substring(el.selectionStart, el.selectionEnd);
+                setSelectedText(sel);
+              }}
               readOnly={isReadOnly}
               placeholder="Start writing here..."
               className="w-full h-full resize-none text-sm text-slate-800 leading-relaxed border-0 outline-none bg-transparent placeholder-slate-300 font-mono"
@@ -269,6 +311,12 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
         </div>
 
         <div className="p-3 border-t border-slate-100">
+          {selectedText && (
+            <div className="flex items-center gap-1.5 mb-2 px-2 py-1.5 bg-blue-50 rounded-lg text-xs text-blue-700">
+              <span className="truncate flex-1">Asking about: &ldquo;{selectedText.length > 60 ? selectedText.slice(0, 60) + "..." : selectedText}&rdquo;</span>
+              <button onClick={() => setSelectedText("")} className="text-blue-400 hover:text-blue-600 shrink-0">&times;</button>
+            </div>
+          )}
           <div className="flex gap-2">
             <input
               value={aiInput}

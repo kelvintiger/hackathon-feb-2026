@@ -6,22 +6,24 @@ export async function POST(req: NextRequest) {
     const { sessionId, content, sections, isAutoSave } = await req.json();
     if (!sessionId) return NextResponse.json({ error: "sessionId required" }, { status: 400 });
 
-    // Get current max version
-    const lastDraft = await db.draft.findFirst({
-      where: { sessionId },
-      orderBy: { version: "desc" },
-    });
+    // Wrap version increment + create in a transaction to prevent race conditions
+    const draft = await db.$transaction(async (tx) => {
+      const lastDraft = await tx.draft.findFirst({
+        where: { sessionId },
+        orderBy: { version: "desc" },
+      });
 
-    const version = lastDraft ? lastDraft.version + 1 : 0;
+      const version = lastDraft ? lastDraft.version + 1 : 0;
 
-    const draft = await db.draft.create({
-      data: {
-        sessionId,
-        version,
-        content: content ?? "",
-        sections: sections ? JSON.stringify(sections) : null,
-        isAutoSave: isAutoSave ?? false,
-      },
+      return tx.draft.create({
+        data: {
+          sessionId,
+          version,
+          content: content ?? "",
+          sections: sections ? JSON.stringify(sections) : null,
+          isAutoSave: isAutoSave ?? false,
+        },
+      });
     });
 
     return NextResponse.json(
