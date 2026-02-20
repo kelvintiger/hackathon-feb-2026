@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ClipboardList } from "lucide-react";
 import type { AssignmentSummary } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -66,7 +67,7 @@ export default function AssignmentsPage() {
         <AssignmentSkeleton />
       ) : assignments.length === 0 ? (
         <div className="text-center py-16 text-slate-400">
-          <p className="text-4xl mb-3">📋</p>
+          <ClipboardList className="h-10 w-10 mx-auto mb-3 text-slate-300" />
           <p className="font-medium">No assignments yet</p>
           <p className="text-sm mt-1">Create your first assignment to get started</p>
         </div>

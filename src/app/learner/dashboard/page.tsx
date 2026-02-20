@@ -7,8 +7,32 @@ import { PercentileCard } from "@/components/dashboard/PercentileCard";
 import { FocusAreas } from "@/components/dashboard/FocusAreas";
 import { DrillCards } from "@/components/dashboard/DrillCards";
 import { HighlightReel } from "@/components/dashboard/HighlightReel";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 
 const DEMO_ASSIGNMENT_ID = "assignment-1";
+
+function DashboardSkeleton() {
+  return (
+    <div className="p-6 max-w-5xl space-y-6 animate-pulse">
+      <div className="space-y-2">
+        <div className="h-7 w-48 bg-slate-200 rounded" />
+        <div className="h-4 w-64 bg-slate-100 rounded" />
+      </div>
+      {/* Skill map + percentile row */}
+      <div className="grid grid-cols-2 gap-6">
+        <div className="h-72 bg-slate-100 rounded-xl border border-slate-200" />
+        <div className="h-72 bg-slate-100 rounded-xl border border-slate-200" />
+      </div>
+      {/* Focus areas */}
+      <div className="h-48 bg-slate-100 rounded-xl border border-slate-200" />
+      {/* Bottom row */}
+      <div className="grid grid-cols-2 gap-6">
+        <div className="h-40 bg-slate-100 rounded-xl border border-slate-200" />
+        <div className="h-40 bg-slate-100 rounded-xl border border-slate-200" />
+      </div>
+    </div>
+  );
+}
 
 export default function DashboardPage() {
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
@@ -24,8 +48,13 @@ export default function DashboardPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="p-6 text-slate-400 animate-pulse">Loading dashboard...</div>;
-  if (!dashboard) return <div className="p-6 text-red-500">Failed to load dashboard</div>;
+  if (loading) return <DashboardSkeleton />;
+  if (!dashboard) return (
+    <div className="p-6 text-center py-16">
+      <p className="font-medium text-red-600">Failed to load dashboard</p>
+      <p className="text-sm text-slate-400 mt-1">Please refresh the page.</p>
+    </div>
+  );
 
   function openDrill(prompt: string) {
     alert(`Practice drill:\n\n${prompt}`);
@@ -39,19 +68,29 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-6">
-        <SkillMap skillMap={dashboard.skillMap} />
-        {percentiles && <PercentileCard percentiles={percentiles} />}
+        <ErrorBoundary>
+          <SkillMap skillMap={dashboard.skillMap} />
+        </ErrorBoundary>
+        <ErrorBoundary>
+          {percentiles && <PercentileCard percentiles={percentiles} />}
+        </ErrorBoundary>
       </div>
 
-      <FocusAreas
-        focusAreas={dashboard.focusAreas}
-        drills={dashboard.drills}
-        onDrill={openDrill}
-      />
+      <ErrorBoundary>
+        <FocusAreas
+          focusAreas={dashboard.focusAreas}
+          drills={dashboard.drills}
+          onDrill={openDrill}
+        />
+      </ErrorBoundary>
 
       <div className="grid grid-cols-2 gap-6">
-        <HighlightReel highlights={dashboard.highlightReel} />
-        <DrillCards drills={dashboard.drills} onDrill={openDrill} />
+        <ErrorBoundary>
+          <HighlightReel highlights={dashboard.highlightReel} />
+        </ErrorBoundary>
+        <ErrorBoundary>
+          <DrillCards drills={dashboard.drills} onDrill={openDrill} />
+        </ErrorBoundary>
       </div>
     </div>
   );

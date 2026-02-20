@@ -4,7 +4,8 @@ import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { ReviewQueueItem } from "@/types";
-import { formatDate } from "@/lib/utils";
+import { formatRelativeTime } from "@/lib/utils";
+import { Inbox } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -78,7 +79,7 @@ function ReviewQueueContent() {
         <QueueSkeleton />
       ) : items.length === 0 ? (
         <div className="text-center py-16 text-slate-400">
-          <p className="text-4xl mb-3">🔍</p>
+          <Inbox className="h-10 w-10 mx-auto mb-3 text-slate-300" />
           <p className="font-medium">No submissions yet</p>
         </div>
       ) : (
@@ -120,7 +121,7 @@ function ReviewQueueContent() {
                         {item.status.replace("_", " ")}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-slate-500 text-xs">{formatDate(item.submittedAt)}</TableCell>
+                    <TableCell className="text-slate-500 text-xs" title={item.submittedAt ?? ""}>{formatRelativeTime(item.submittedAt)}</TableCell>
                     <TableCell className="text-right">
                       <Button variant="link" asChild className="text-blue-600 p-0 h-auto font-medium text-xs">
                         <Link href={`/tester/review/${item.sessionId}`}>Review →</Link>

@@ -1,12 +1,13 @@
 "use client";
 
+import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
 interface SidebarProps {
-  links: { href: string; label: string; icon: string; badge?: number }[];
+  links: { href: string; label: string; icon: React.ReactNode; badge?: number }[];
 }
 
 export function Sidebar({ links }: SidebarProps) {

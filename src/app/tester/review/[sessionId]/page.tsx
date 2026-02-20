@@ -2,14 +2,49 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CheckCircle } from "lucide-react";
 import type { ReviewData, HumanScoreDimension } from "@/types";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatRelativeTime } from "@/lib/utils";
 import { ReceiptsView } from "@/components/scoring/ReceiptsView";
 import { ManualScoringPanel } from "@/components/scoring/ManualScoringPanel";
 import { FeedbackForm } from "@/components/scoring/FeedbackForm";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 
 function toHumanDim(dim: { dimension: string; score: number }, score = dim.score): HumanScoreDimension {
   return { dimension: dim.dimension, suggestedScore: score, finalScore: score, reason: "" };
+}
+
+function GraderSkeleton() {
+  return (
+    <div className="h-full flex overflow-hidden animate-pulse">
+      {/* Left: Artifact skeleton */}
+      <div className="flex-1 p-6 border-r border-slate-200 space-y-4">
+        <div className="h-5 w-40 bg-slate-200 rounded" />
+        <div className="h-4 w-60 bg-slate-100 rounded" />
+        <div className="h-3 w-32 bg-slate-100 rounded" />
+        <div className="mt-4 bg-slate-50 rounded-xl p-5 border border-slate-100 space-y-2">
+          {[100, 92, 88, 95, 80, 75, 90, 85, 78, 96].map((w, i) => (
+            <div key={i} className="h-3 bg-slate-200 rounded" style={{ width: `${w}%` }} />
+          ))}
+        </div>
+      </div>
+      {/* Center: Receipts skeleton */}
+      <div className="w-72 p-4 border-r border-slate-200 space-y-3">
+        <div className="h-3 w-32 bg-slate-200 rounded mb-4" />
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="h-20 bg-slate-100 rounded-lg" />
+        ))}
+      </div>
+      {/* Right: Scoring skeleton */}
+      <div className="w-80 p-4 space-y-4">
+        <div className="h-3 w-20 bg-slate-200 rounded" />
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="h-12 bg-slate-100 rounded-lg" />
+        ))}
+        <div className="h-10 bg-slate-200 rounded-lg mt-2" />
+      </div>
+    </div>
+  );
 }
 
 export default function ReviewPage({ params }: { params: { sessionId: string } }) {
@@ -63,55 +98,82 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
     router.push("/tester/review");
   }
 
-  if (loading) return <div className="p-6 text-slate-400 animate-pulse">Loading review data...</div>;
-  if (!data) return <div className="p-6 text-red-500">Failed to load review data</div>;
+  if (loading) return <GraderSkeleton />;
+  if (!data) return (
+    <div className="p-6 text-center py-16">
+      <p className="font-medium text-red-600">Failed to load review data</p>
+      <p className="text-sm text-slate-400 mt-1">Please go back and try again.</p>
+    </div>
+  );
+
+  if ((data.session.status as string) === "REVIEWED") {
+    return (
+      <div className="p-6 text-center py-16">
+        <div className="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center mx-auto mb-3">
+          <CheckCircle className="h-6 w-6 text-green-500" />
+        </div>
+        <h2 className="text-xl font-bold text-slate-900">Already reviewed</h2>
+        <p className="text-slate-500 text-sm mt-1">This submission has already been graded.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="h-full flex overflow-hidden">
       {/* Left: Final artifact */}
-      <div className="flex-1 overflow-auto p-6 border-r border-slate-200">
-        <div className="max-w-prose">
-          <div className="mb-4">
-            <h2 className="font-bold text-slate-900">{data.learner.name}</h2>
-            <p className="text-sm text-slate-500">{data.assignment.title}</p>
-            {data.session.submittedAt && <p className="text-xs text-slate-400 mt-1">Submitted {formatDate(data.session.submittedAt)}</p>}
-          </div>
-          <pre className="whitespace-pre-wrap font-sans text-sm text-slate-800 leading-relaxed bg-slate-50 rounded-lg p-4 border border-slate-100">
-            {data.finalDraft?.content ?? "No content"}
-          </pre>
-          {data.session.reflection && (
-            <div className="mt-4 bg-blue-50 border border-blue-100 rounded-lg p-4">
-              <p className="text-xs font-medium text-blue-700 uppercase tracking-wider mb-1">Reflection</p>
-              <p className="text-sm text-blue-800 italic">&ldquo;{data.session.reflection}&rdquo;</p>
+      <ErrorBoundary>
+        <div className="flex-1 overflow-auto p-6 border-r border-slate-200">
+          <div className="max-w-prose">
+            <div className="mb-4">
+              <h2 className="text-2xl font-bold text-slate-900">{data.learner.name}</h2>
+              <p className="text-sm text-slate-500 mt-0.5">{data.assignment.title}</p>
+              {data.session.submittedAt && (
+                <p className="text-xs text-slate-400 mt-1">
+                  Submitted {formatRelativeTime(data.session.submittedAt)} &middot; {formatDate(data.session.submittedAt)}
+                </p>
+              )}
             </div>
-          )}
+            <pre className="whitespace-pre-wrap font-sans text-sm text-slate-800 leading-relaxed bg-white rounded-xl p-5 border border-slate-200">
+              {data.finalDraft?.content ?? "No content"}
+            </pre>
+            {data.session.reflection && (
+              <div className="mt-4 bg-blue-50 border border-blue-100 rounded-xl p-4">
+                <p className="text-xs font-medium text-blue-700 uppercase tracking-wider mb-1">Reflection</p>
+                <p className="text-sm text-blue-800 italic">&ldquo;{data.session.reflection}&rdquo;</p>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      </ErrorBoundary>
 
       {/* Center: Receipts */}
-      <div className="w-72 overflow-auto border-r border-slate-200 bg-slate-50 p-4">
-        <h3 className="font-semibold text-slate-700 text-xs uppercase tracking-wider mb-3">Evidence & Receipts</h3>
-        <ReceiptsView receipts={data.receipts} aiInteractions={data.aiInteractions} />
-      </div>
+      <ErrorBoundary>
+        <div className="w-72 overflow-auto border-r border-slate-200 bg-slate-50 p-4">
+          <h3 className="font-semibold text-slate-700 text-xs uppercase tracking-wider mb-3">Evidence & Receipts</h3>
+          <ReceiptsView receipts={data.receipts} aiInteractions={data.aiInteractions} />
+        </div>
+      </ErrorBoundary>
 
       {/* Right: Scoring + Feedback */}
-      <div className="w-80 overflow-auto p-4 space-y-4">
-        <h3 className="font-semibold text-slate-700 text-xs uppercase tracking-wider">Scoring</h3>
-        <ManualScoringPanel
-          outputScores={outputScores} effortScores={effortScores}
-          onOutputScoreChange={setOutputScores} onEffortScoreChange={setEffortScores}
-          outputOverride={outputOverride} onOutputOverrideChange={setOutputOverride}
-          outputMax={outputMax} effortMax={effortMax}
-          outputWeight={outW} effortWeight={effW}
-          weighted={weighted} onConfirm={handleConfirm}
-          saving={saving} alreadyReviewed={data.session.status === "REVIEWED"}
-        />
-        <FeedbackForm
-          strengths={strengths} improvements={improvements} drillRec={drillRec}
-          onStrengthsChange={setStrengths} onImprovementsChange={setImprovements}
-          onDrillRecChange={setDrillRec}
-        />
-      </div>
+      <ErrorBoundary>
+        <div className="w-80 overflow-auto p-4 space-y-4">
+          <h3 className="font-semibold text-slate-700 text-xs uppercase tracking-wider">Scoring</h3>
+          <ManualScoringPanel
+            outputScores={outputScores} effortScores={effortScores}
+            onOutputScoreChange={setOutputScores} onEffortScoreChange={setEffortScores}
+            outputOverride={outputOverride} onOutputOverrideChange={setOutputOverride}
+            outputMax={outputMax} effortMax={effortMax}
+            outputWeight={outW} effortWeight={effW}
+            weighted={weighted} onConfirm={handleConfirm}
+            saving={saving} alreadyReviewed={(data.session.status as string) === "REVIEWED"}
+          />
+          <FeedbackForm
+            strengths={strengths} improvements={improvements} drillRec={drillRec}
+            onStrengthsChange={setStrengths} onImprovementsChange={setImprovements}
+            onDrillRecChange={setDrillRec}
+          />
+        </div>
+      </ErrorBoundary>
     </div>
   );
 }

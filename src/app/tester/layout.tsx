@@ -1,9 +1,10 @@
+import { ClipboardList, Inbox } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 
 const TESTER_LINKS = [
-  { href: "/tester/assignments", label: "Assignments", icon: "📋" },
-  { href: "/tester/review", label: "Review Queue", icon: "🔍" },
+  { href: "/tester/assignments", label: "Assignments", icon: <ClipboardList className="h-4 w-4" /> },
+  { href: "/tester/review", label: "Review Queue", icon: <Inbox className="h-4 w-4" /> },
 ];
 
 export default function TesterLayout({ children }: { children: React.ReactNode }) {

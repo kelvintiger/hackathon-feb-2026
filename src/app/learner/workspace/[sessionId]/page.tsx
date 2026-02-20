@@ -2,17 +2,57 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { CheckCircle } from "lucide-react";
 import type { DraftSummary } from "@/types";
 import { DraftSidebar } from "@/components/workspace/DraftSidebar";
 import { EditorSection } from "@/components/workspace/EditorSection";
 import { AiCoachPanel } from "@/components/workspace/AiCoachPanel";
 import { SubmitDialog } from "@/components/workspace/SubmitDialog";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 
 type SessionData = { id: string; assignment: { title: string; type: string; aiMode: string }; status: string; drafts: DraftSummary[]; aiInteractions: { prompt: string; response: string }[] };
+
+function WorkspaceSkeleton() {
+  return (
+    <div className="h-full flex overflow-hidden animate-pulse">
+      {/* Draft sidebar skeleton */}
+      <div className="w-52 border-r border-slate-200 p-4 space-y-3 flex-shrink-0 bg-white">
+        <div className="h-4 w-28 bg-slate-200 rounded" />
+        <div className="space-y-2 mt-2">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-10 bg-slate-100 rounded-lg" />
+          ))}
+        </div>
+        <div className="mt-auto pt-4 space-y-2">
+          <div className="h-9 bg-slate-200 rounded-lg" />
+          <div className="h-9 bg-slate-100 rounded-lg" />
+        </div>
+      </div>
+      {/* Editor skeleton */}
+      <div className="flex-1 p-6 space-y-3">
+        <div className="h-full bg-slate-100 rounded-xl" />
+      </div>
+      {/* AI panel skeleton */}
+      <div className="w-72 border-l border-slate-200 p-4 space-y-3 flex-shrink-0">
+        <div className="h-4 w-24 bg-slate-200 rounded" />
+        <div className="flex gap-2 flex-wrap mt-2">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-7 w-20 bg-slate-100 rounded-full" />
+          ))}
+        </div>
+        <div className="mt-4 space-y-3">
+          <div className="h-16 bg-slate-100 rounded-lg" />
+          <div className="h-12 bg-slate-50 rounded-lg ml-8" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function WorkspacePage({ params }: { params: { sessionId: string } }) {
   const router = useRouter();
   const [session, setSession] = useState<SessionData | null>(null);
+  const [loading, setLoading] = useState(true);
   const [content, setContent] = useState("");
   const [drafts, setDrafts] = useState<DraftSummary[]>([]);
   const [aiMessages, setAiMessages] = useState<{ role: "user" | "ai"; text: string; type?: string }[]>([]);
@@ -39,7 +79,8 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
             { role: "ai" as const, text: ai.response },
           ]));
         }
-      });
+      })
+      .finally(() => setLoading(false));
   }, [params.sessionId]);
 
   const saveDraft = useCallback(async (isAutoSave: boolean) => {
@@ -91,28 +132,54 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
     router.push("/learner/submissions");
   }
 
-  if (!session) return <div className="p-6 text-slate-400 animate-pulse">Loading workspace...</div>;
+  if (loading) return <WorkspaceSkeleton />;
+
+  if (!session) return (
+    <div className="p-6 text-center py-16">
+      <p className="font-medium text-red-600">Failed to load workspace</p>
+      <p className="text-sm text-slate-400 mt-1">Please go back and try again.</p>
+    </div>
+  );
+
   if (session.status === "SUBMITTED" || session.status === "REVIEWED") return (
     <div className="p-6 text-center py-16">
-      <p className="text-4xl mb-3">✅</p>
+      <div className="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center mx-auto mb-3">
+        <CheckCircle className="h-6 w-6 text-green-500" />
+      </div>
       <h2 className="text-xl font-bold text-slate-900">Already submitted</h2>
-      <p className="text-slate-500 mt-2">This assignment has been submitted and is awaiting review.</p>
+      <p className="text-slate-500 text-sm mt-2">This assignment has been submitted and is awaiting review.</p>
     </div>
   );
 
   return (
-    <div className="h-full flex overflow-hidden">
-      <DraftSidebar
-        drafts={drafts} selectedDraftId={selectedDraft?.id ?? null} onSelectDraft={setSelectedDraft}
-        onSave={() => { setSelectedDraft(null); saveDraft(false); }} onSubmit={() => setShowSubmit(true)} saving={saving}
-      />
-      <EditorSection
-        sessionType={session.assignment.type} displayContent={selectedDraft ? selectedDraft.content : content}
-        isReadOnly={selectedDraft !== null} selectedDraftVersion={selectedDraft?.version ?? null}
-        language={language} onLanguageChange={setLanguage} onChange={setContent} onExitReadOnly={() => setSelectedDraft(null)}
-      />
-      <AiCoachPanel messages={aiMessages} onSend={sendAiMessage} loading={aiLoading} aiMode={session.assignment.aiMode} />
-      <SubmitDialog open={showSubmit} onClose={() => setShowSubmit(false)} onSubmit={handleSubmit} submitting={submitting} />
+    <div className="h-full flex flex-col overflow-hidden">
+      {/* Title bar */}
+      <div className="h-10 border-b border-slate-200 bg-white flex items-center px-4 gap-3 flex-shrink-0">
+        <span className="text-sm font-semibold text-slate-900 truncate">{session.assignment.title}</span>
+        <span className="text-slate-300 text-xs">·</span>
+        <span className="text-xs text-slate-500 uppercase tracking-wider">{session.assignment.type}</span>
+      </div>
+
+      {/* Workspace panels */}
+      <div className="flex-1 flex overflow-hidden">
+        <ErrorBoundary>
+          <DraftSidebar
+            drafts={drafts} selectedDraftId={selectedDraft?.id ?? null} onSelectDraft={setSelectedDraft}
+            onSave={() => { setSelectedDraft(null); saveDraft(false); }} onSubmit={() => setShowSubmit(true)} saving={saving}
+          />
+        </ErrorBoundary>
+        <ErrorBoundary>
+          <EditorSection
+            sessionType={session.assignment.type} displayContent={selectedDraft ? selectedDraft.content : content}
+            isReadOnly={selectedDraft !== null} selectedDraftVersion={selectedDraft?.version ?? null}
+            language={language} onLanguageChange={setLanguage} onChange={setContent} onExitReadOnly={() => setSelectedDraft(null)}
+          />
+        </ErrorBoundary>
+        <ErrorBoundary>
+          <AiCoachPanel messages={aiMessages} onSend={sendAiMessage} loading={aiLoading} aiMode={session.assignment.aiMode} />
+        </ErrorBoundary>
+        <SubmitDialog open={showSubmit} onClose={() => setShowSubmit(false)} onSubmit={handleSubmit} submitting={submitting} />
+      </div>
     </div>
   );
 }
