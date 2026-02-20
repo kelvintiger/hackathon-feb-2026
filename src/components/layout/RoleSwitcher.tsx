@@ -2,6 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { ChevronDown } from "lucide-react";
 
 const DEMO_USERS = [
   { id: "tester-1", name: "Prof. Martinez", role: "TESTER" as const },
@@ -12,7 +23,6 @@ const DEMO_USERS = [
 
 export function RoleSwitcher() {
   const [currentUser, setCurrentUser] = useState<{ name: string; role: string } | null>(null);
-  const [open, setOpen] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -26,37 +36,47 @@ export function RoleSwitcher() {
     localStorage.setItem("userName", user.name);
     localStorage.setItem("userRole", user.role);
     setCurrentUser({ name: user.name, role: user.role });
-    setOpen(false);
     router.push(user.role === "TESTER" ? "/tester/assignments" : "/learner/assignments");
   }
 
   return (
-    <div className="relative">
-      <button
-        onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 bg-slate-700 hover:bg-slate-600 rounded-lg px-3 py-2 text-sm text-white transition-colors"
-      >
-        <div className="w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-xs font-bold">
-          {currentUser?.name?.[0] ?? "?"}
-        </div>
-        <span className="max-w-[120px] truncate">{currentUser?.name ?? "Select user"}</span>
-        <span className="text-slate-400 text-xs">▼</span>
-      </button>
-
-      {open && (
-        <div className="absolute right-0 top-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-50 min-w-[200px] py-1">
-          {DEMO_USERS.map((user) => (
-            <button
-              key={user.id}
-              onClick={() => switchUser(user)}
-              className="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 flex items-center justify-between"
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className="flex items-center gap-2 border-slate-200 bg-white hover:bg-slate-50"
+        >
+          <div className="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
+            {currentUser?.name?.[0] ?? "?"}
+          </div>
+          <span className="max-w-[120px] truncate text-slate-700">
+            {currentUser?.name ?? "Select user"}
+          </span>
+          <ChevronDown className="h-3 w-3 text-slate-400" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuLabel className="text-xs text-muted-foreground uppercase tracking-wider">
+          Switch User
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {DEMO_USERS.map((user) => (
+          <DropdownMenuItem
+            key={user.id}
+            onClick={() => switchUser(user)}
+            className="flex items-center justify-between cursor-pointer"
+          >
+            <span className="font-medium">{user.name}</span>
+            <Badge
+              variant={user.role === "TESTER" ? "default" : "secondary"}
+              className="text-xs"
             >
-              <span className="font-medium text-slate-900">{user.name}</span>
-              <span className="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded">{user.role}</span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+              {user.role === "TESTER" ? "Tester" : "Learner"}
+            </Badge>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
