@@ -58,15 +58,22 @@ export async function sendCoachMessage({
 function buildFallbackProposal(
   currentContent: string,
   selection: string | undefined,
-  target: "selection" | "draft"
+  target: "selection" | "draft",
+  assignmentType: string
 ): Omit<AiEditProposal, "proposalId"> {
   const selected = selection?.trim() ?? "";
   const rewrittenSelection = selected.length > 0
     ? `${selected}\n\n[Improved: make this clearer, more specific, and aligned to the rubric.]`
     : "[Improve this section for clarity and rubric alignment.]";
+  const writingNote = assignmentType === "CODING"
+    ? "[Revision note: tighten naming, add edge-case handling, and simplify structure.]"
+    : "[Revision note: strengthen clarity, tone, and flow while aligning to the rubric.]";
+  const emptyDraftHint = assignmentType === "CODING"
+    ? "[Start by drafting one clear solution, then add one supporting test.]"
+    : "[Start with one clear main line, then add one supporting line.]";
   const rewrittenDraft = currentContent.length > 0
-    ? `${currentContent}\n\n[Revision note: tighten naming, add edge-case handling, and simplify structure.]`
-    : "[Start by drafting one clear solution, then add one supporting test.]";
+    ? `${currentContent}\n\n${writingNote}`
+    : emptyDraftHint;
 
   return {
     target,
@@ -84,6 +91,7 @@ export async function sendCoachEditProposal({
   selection,
   language,
   target,
+  assignmentType,
 }: {
   systemPrompt: string;
   userMessage: string;
@@ -91,11 +99,12 @@ export async function sendCoachEditProposal({
   selection?: string;
   language?: string;
   target: "selection" | "draft";
+  assignmentType: string;
 }): Promise<{ assistantMessage: string; proposal: Omit<AiEditProposal, "proposalId">; model: string }> {
   if (!hasAiProvider()) {
     return {
       assistantMessage: "I drafted an edit proposal for you.",
-      proposal: buildFallbackProposal(currentContent, selection, target),
+      proposal: buildFallbackProposal(currentContent, selection, target, assignmentType),
       model: "canned",
     };
   }
@@ -136,7 +145,7 @@ ${currentContent.substring(0, 8000)}
     console.error("sendCoachEditProposal: provider.complete() threw:", e);
     return {
       assistantMessage: "I drafted an edit proposal for you.",
-      proposal: buildFallbackProposal(currentContent, selection, target),
+      proposal: buildFallbackProposal(currentContent, selection, target, assignmentType),
       model: "error",
     };
   }
@@ -164,7 +173,7 @@ ${currentContent.substring(0, 8000)}
   } catch {
     return {
       assistantMessage: "I drafted an edit proposal for you.",
-      proposal: buildFallbackProposal(currentContent, selection, target),
+      proposal: buildFallbackProposal(currentContent, selection, target, assignmentType),
       model: response.model,
     };
   }

@@ -17,6 +17,19 @@ function getModeInstruction(aiMode: string): string {
   }
 }
 
+function getTypeInstruction(assignmentType: string): string {
+  switch (assignmentType) {
+    case "CODING":
+      return "Assignment type: CODING. Prefer code-first help. Provide code and technical debugging/testing guidance. Keep outputs consistent with the learner's programming task.";
+    case "WRITING":
+      return "Assignment type: WRITING. Provide prose/text writing help only. Do not respond with programming code or code blocks.";
+    case "DOC":
+      return "Assignment type: DOC. Provide professional document writing help only. Do not respond with programming code or code blocks.";
+    default:
+      return "Match the assignment type and produce the appropriate artifact format.";
+  }
+}
+
 export async function POST(req: NextRequest) {
   const userId = req.headers.get("x-user-id");
   if (!userId) return NextResponse.json({ error: "x-user-id header required" }, { status: 400 });
@@ -48,12 +61,14 @@ export async function POST(req: NextRequest) {
     const rubric = JSON.parse(session.assignment.rubric);
     const rubricList = rubric.map((r: { dimension: string; maxPoints: number }) => `- ${r.dimension} (${r.maxPoints} pts)`).join("\n");
     const modeInstruction = getModeInstruction(session.assignment.aiMode);
+    const typeInstruction = getTypeInstruction(session.assignment.type);
     const requestIntent = intent === "edit" ? "edit" : "ask";
 
     const activeSnippet = activeSection ? `\nThe student has selected this section for discussion:\n---\n${activeSection.substring(0, 500)}\n---\n` : "";
 
     const systemPrompt = `You are an AI assistant for an educational assignment.
 ${modeInstruction}
+${typeInstruction}
 Current user intent: ${requestIntent}.
 
 Assignment: ${session.assignment.title}
@@ -80,6 +95,7 @@ Respond with specific, actionable help. Reference their actual text when possibl
         selection,
         language,
         target: editTarget,
+        assignmentType: session.assignment.type,
       });
       responseText = edit.assistantMessage;
       model = edit.model;
