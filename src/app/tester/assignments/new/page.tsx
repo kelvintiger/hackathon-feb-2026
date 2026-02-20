@@ -90,158 +90,164 @@ export default function NewAssignmentPage() {
   }
 
   return (
-    <div className="p-6 max-w-2xl">
-      <h1 className="text-2xl font-bold text-slate-900 mb-6">Create Assignment</h1>
+    <div className="p-6 w-full max-w-6xl mx-auto">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-900">Create Assignment</h1>
+        <p className="text-slate-500 text-sm mt-1">Configure prompt, rubric, and scoring weights for learners.</p>
+      </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
-        {/* Basic Info */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Basic Info</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="title">Title</Label>
-              <Input
-                id="title"
-                required
-                value={form.title}
-                onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-                placeholder="AP Writing: Should AI be used in classrooms?"
-              />
-            </div>
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+        <div className="lg:col-span-2 space-y-5">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Basic Info</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="title">Title</Label>
+                <Input
+                  id="title"
+                  required
+                  value={form.title}
+                  onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                  placeholder="AP Writing: Should AI be used in classrooms?"
+                />
+              </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="type">Assignment Type</Label>
-              <Select value={form.type} onValueChange={(v) => handleTypeChange(v as "WRITING" | "CODING" | "DOC")}>
-                <SelectTrigger id="type">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="type">Assignment Type</Label>
+                  <Select value={form.type} onValueChange={(v) => handleTypeChange(v as "WRITING" | "CODING" | "DOC")}>
+                    <SelectTrigger id="type">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="WRITING">Writing</SelectItem>
+                      <SelectItem value="CODING">Coding</SelectItem>
+                      <SelectItem value="DOC">Document</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-medium text-slate-700">Due Date <span className="text-slate-400 font-normal">(optional)</span></label>
+                  <input
+                    type="datetime-local"
+                    value={form.dueDate}
+                    onChange={(e) => setForm((f) => ({ ...f, dueDate: e.target.value }))}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="description">Description</Label>
+                <Textarea
+                  id="description"
+                  required
+                  rows={4}
+                  value={form.description}
+                  onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                  placeholder="Describe the task and what learners should submit..."
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="constraints">Constraints <span className="text-slate-400 font-normal">(optional)</span></Label>
+                <Input
+                  id="constraints"
+                  value={form.constraints}
+                  onChange={(e) => setForm((f) => ({ ...f, constraints: e.target.value }))}
+                  placeholder="e.g. 500 words minimum, at least 2 sources"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Rubric</CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              {rubric.map((r, i) => (
+                <div key={i} className="flex items-center gap-3 px-5 py-3 border-b border-slate-100 last:border-0">
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-slate-900">{r.dimension}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">{r.description}</p>
+                  </div>
+                  <span className="text-sm font-medium text-slate-600 bg-slate-100 px-2 py-1 rounded shrink-0">
+                    {r.maxPoints} pts
+                  </span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-5 lg:sticky lg:top-6">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">AI Mode</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Select value={form.aiMode} onValueChange={(v) => setForm((f) => ({ ...f, aiMode: v as "COACH" | "ASSIST" | "OPEN" }))}>
+                <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="WRITING">Writing</SelectItem>
-                  <SelectItem value="CODING">Coding</SelectItem>
-                  <SelectItem value="DOC">Document</SelectItem>
+                  <SelectItem value="COACH">Coach — guides without writing for the learner</SelectItem>
+                  <SelectItem value="ASSIST">Assist — can help more directly with content</SelectItem>
+                  <SelectItem value="OPEN">Open — no restrictions on AI use</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+              <p className="text-xs text-slate-400">{AI_MODE_DESCRIPTIONS[form.aiMode]}</p>
+            </CardContent>
+          </Card>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="description">Description</Label>
-              <Textarea
-                id="description"
-                required
-                rows={3}
-                value={form.description}
-                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                placeholder="Describe the task and what learners should submit..."
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="constraints">Constraints <span className="text-slate-400 font-normal">(optional)</span></Label>
-              <Input
-                id="constraints"
-                value={form.constraints}
-                onChange={(e) => setForm((f) => ({ ...f, constraints: e.target.value }))}
-                placeholder="e.g. 500 words minimum, at least 2 sources"
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Due Date */}
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1.5">Due Date (optional)</label>
-          <input
-            type="datetime-local"
-            value={form.dueDate}
-            onChange={(e) => setForm((f) => ({ ...f, dueDate: e.target.value }))}
-            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-
-        {/* Rubric */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Rubric</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            {rubric.map((r, i) => (
-              <div key={i} className="flex items-center gap-3 px-5 py-3 border-b border-slate-100 last:border-0">
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-slate-900">{r.dimension}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{r.description}</p>
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Score Weights</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <Label>Output Quality</Label>
+                  <span className="font-semibold text-blue-600">{form.outputWeight}%</span>
                 </div>
-                <span className="text-sm font-medium text-slate-600 bg-slate-100 px-2 py-1 rounded shrink-0">
-                  {r.maxPoints} pts
-                </span>
+                <Slider
+                  min={10}
+                  max={90}
+                  step={10}
+                  value={[form.outputWeight]}
+                  onValueChange={([v]) => handleWeightChange("outputWeight", v)}
+                />
               </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        {/* AI Mode */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">AI Mode</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <Select value={form.aiMode} onValueChange={(v) => setForm((f) => ({ ...f, aiMode: v as "COACH" | "ASSIST" | "OPEN" }))}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="COACH">Coach — guides without writing for the learner</SelectItem>
-                <SelectItem value="ASSIST">Assist — can help more directly with content</SelectItem>
-                <SelectItem value="OPEN">Open — no restrictions on AI use</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-slate-400">{AI_MODE_DESCRIPTIONS[form.aiMode]}</p>
-          </CardContent>
-        </Card>
-
-        {/* Score Weights */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Score Weights</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <Label>Output Quality</Label>
-                <span className="font-semibold text-blue-600">{form.outputWeight}%</span>
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <Label>Effort / Process</Label>
+                  <span className="font-semibold text-green-600">{form.effortWeight}%</span>
+                </div>
+                <Slider
+                  min={10}
+                  max={90}
+                  step={10}
+                  value={[form.effortWeight]}
+                  onValueChange={([v]) => handleWeightChange("effortWeight", v)}
+                />
               </div>
-              <Slider
-                min={10}
-                max={90}
-                step={10}
-                value={[form.outputWeight]}
-                onValueChange={([v]) => handleWeightChange("outputWeight", v)}
-              />
-            </div>
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <Label>Effort / Process</Label>
-                <span className="font-semibold text-green-600">{form.effortWeight}%</span>
-              </div>
-              <Slider
-                min={10}
-                max={90}
-                step={10}
-                value={[form.effortWeight]}
-                onValueChange={([v]) => handleWeightChange("effortWeight", v)}
-              />
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        <div className="flex gap-3 pt-1">
-          <Button type="button" variant="outline" onClick={() => router.back()}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={saving} className="flex-1">
-            {saving ? "Creating..." : "Create Assignment"}
-          </Button>
+          <Card>
+            <CardContent className="pt-6 space-y-3">
+              <Button type="submit" disabled={saving} className="w-full">
+                {saving ? "Creating..." : "Create Assignment"}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => router.back()} className="w-full">
+                Cancel
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </form>
     </div>

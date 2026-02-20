@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
+function tryParseJson(value: string | null): unknown | null {
+  if (!value) return null;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   try {
     const session = await db.session.findUnique({
@@ -32,10 +41,26 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       status: session.status,
       reflection: session.reflection,
       drafts: session.drafts.map((d) => ({
-        id: d.id, version: d.version, content: d.content, isAutoSave: d.isAutoSave, createdAt: d.createdAt.toISOString(),
+        id: d.id,
+        version: d.version,
+        content: d.content,
+        isAutoSave: d.isAutoSave,
+        source: d.source,
+        createdAt: d.createdAt.toISOString(),
       })),
       aiInteractions: session.aiInteractions.map((ai) => ({
-        id: ai.id, prompt: ai.prompt, response: ai.response, promptType: ai.promptType, activeSection: ai.activeSection, model: ai.model, createdAt: ai.createdAt.toISOString(),
+        id: ai.id,
+        prompt: ai.prompt,
+        response: ai.response,
+        intent: ai.intent,
+        editStatus: ai.editStatus,
+        proposal: tryParseJson(ai.agentPayload),
+        appliedDraftId: ai.appliedDraftId,
+        appliedAt: ai.appliedAt?.toISOString() ?? null,
+        promptType: ai.promptType,
+        activeSection: ai.activeSection,
+        model: ai.model,
+        createdAt: ai.createdAt.toISOString(),
       })),
       startedAt: session.startedAt.toISOString(),
       submittedAt: session.submittedAt?.toISOString() ?? null,

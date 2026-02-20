@@ -176,16 +176,23 @@ Get all drafts for a session, ordered by version.
 ## AI Coach
 
 ### POST /api/ai/coach
-Send a message to the AI coach.
+Send a message to the AI agent.
+
+`intent` controls behavior:
+- `ask`: normal coaching/help response
+- `edit`: request an edit proposal for selected text or full draft
 
 **Request:**
 ```json
 {
   "sessionId": "clx...",
   "prompt": "Can you critique my thesis statement?",
+  "intent": "ask",
   "promptType": "critique",
   "activeSection": "intro",
-  "currentContent": "# My Essay\n\nAI is good for education..."
+  "currentContent": "# My Essay\n\nAI is good for education...",
+  "selection": "AI is good for education...",
+  "language": "markdown"
 }
 ```
 
@@ -194,8 +201,75 @@ Send a message to the AI coach.
 {
   "id": "clx...",
   "response": "Your thesis \"AI is good for education\" is too vague. A stronger thesis would take a specific, debatable position...",
+  "assistantMessage": "Your thesis is currently broad. I can propose a tighter version if you want.",
+  "intent": "ask",
   "model": "claude-sonnet-4-6",
-  "createdAt": "2026-02-19T..."
+  "createdAt": "2026-02-19T...",
+  "proposal": null
+}
+```
+
+**Response example (edit intent):**
+```json
+{
+  "id": "clx...",
+  "response": "I drafted an edit proposal below.",
+  "assistantMessage": "I tightened your thesis and made it debatable.",
+  "intent": "edit",
+  "model": "claude-sonnet-4-6",
+  "createdAt": "2026-02-19T...",
+  "proposal": {
+    "proposalId": "prop_123",
+    "summary": "Narrow thesis and add explicit condition",
+    "proposedContent": "AI-powered tutoring should be used in classrooms when teachers require source-backed reasoning and reflection.",
+    "diffStats": { "charsAdded": 38, "charsRemoved": 21 },
+    "learningNudge": "What counterargument could challenge this thesis?"
+  }
+}
+```
+
+### POST /api/ai/coach/apply
+Apply an edit proposal and create an AI-linked draft checkpoint.
+
+**Request:**
+```json
+{
+  "sessionId": "clx...",
+  "interactionId": "clx...",
+  "proposalId": "prop_123"
+}
+```
+
+**Response: 200**
+```json
+{
+  "status": "APPLIED",
+  "draft": {
+    "id": "clx...",
+    "version": 4,
+    "source": "AI_APPLY",
+    "createdAt": "2026-02-19T..."
+  }
+}
+```
+
+### POST /api/ai/coach/reject
+Reject an edit proposal without modifying draft content.
+
+**Request:**
+```json
+{
+  "sessionId": "clx...",
+  "interactionId": "clx...",
+  "proposalId": "prop_123",
+  "reason": "I prefer my own phrasing."
+}
+```
+
+**Response: 200**
+```json
+{
+  "status": "REJECTED"
 }
 ```
 

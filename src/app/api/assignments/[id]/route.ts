@@ -20,6 +20,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       aiMode: assignment.aiMode,
       outputWeight: assignment.outputWeight,
       effortWeight: assignment.effortWeight,
+      dueDate: assignment.dueDate?.toISOString() ?? null,
       tester: { id: assignment.tester.id, name: assignment.tester.name, role: assignment.tester.role },
       sessionCount: assignment._count.sessions,
       createdAt: assignment.createdAt.toISOString(),

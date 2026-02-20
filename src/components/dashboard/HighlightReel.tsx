@@ -56,13 +56,13 @@ export function HighlightReel({ highlights }: HighlightReelProps) {
               <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">{bestRevision.excerpt}</p>
             </HighlightRow>
           )}
-          {mostHelpfulPromptType && (
+          {/* {mostHelpfulPromptType && (
             <HighlightRow label="Most Helpful AI Prompt">
               <Badge variant="secondary" className="text-xs capitalize">
                 {mostHelpfulPromptType}
               </Badge>
             </HighlightRow>
-          )}
+          )} */}
         </div>
       </CardContent>
     </Card>

@@ -4,6 +4,8 @@ interface EffortScorerInput {
   aiInteractions: {
     prompt: string;
     response: string;
+    intent?: string | null;
+    editStatus?: string | null;
     promptType: string | null;
     createdAt: Date | string;
     engagementScore: number | null;
@@ -13,7 +15,7 @@ interface EffortScorerInput {
     scoreRationale: string | null;
     knowledgeFacts: string | null;
   }[];
-  drafts: { version: number; content: string; isAutoSave: boolean; createdAt: Date | string }[];
+  drafts: { version: number; content: string; isAutoSave: boolean; source?: string; createdAt: Date | string }[];
   reflection: string | null;
   assignmentTitle: string;
   rubric: { dimension: string; description: string; maxPoints: number }[];
@@ -46,6 +48,11 @@ function aggregateFromPromptScores(
 ): EffortScoreResult {
   const scored = interactions.filter((i) => typeof i.engagementScore === "number");
   const N = interactions.length;
+
+  // Track edit interactions
+  const editInteractions = interactions.filter((i) => i.intent === "edit");
+  const appliedEdits = editInteractions.filter((i) => i.editStatus === "APPLIED").length;
+  const rejectedEdits = editInteractions.filter((i) => i.editStatus === "REJECTED").length;
 
   console.log(`[effort-scorer] Aggregating Q3 from ${scored.length}/${N} scored interactions`);
 
@@ -103,12 +110,14 @@ function aggregateFromPromptScores(
     warningFlags.push("Uniformly low scores across all dimensions — review interactions manually.");
   }
 
+  const editNarrative = editInteractions.length > 0 ? ` AI edit usage: ${appliedEdits} applied, ${rejectedEdits} rejected.` : "";
+
   const analysis: AiConversationAnalysis = {
     engagementQuality: { score: engagementQuality, rationale: buildRationale("engagementQuality"), evidence: [] },
     criticalThinking: { score: criticalThinking, rationale: buildRationale("criticalThinking"), evidence: [] },
     domainKnowledge: { score: domainKnowledge, rationale: buildRationale("domainKnowledge"), evidence: [], conceptsDemonstrated: Array.from(allFacts) },
     revisionIntegration: { score: revisionIntegration, rationale: buildRationale("revisionIntegration"), evidence: [] },
-    overallNarrative: `Scores aggregated from ${scored.length} individually-scored prompts using the Q3 (75th percentile) formula.`,
+    overallNarrative: `Scores aggregated from ${scored.length} individually-scored prompts using the Q3 (75th percentile) formula.${editNarrative}`,
     verdict,
     warningFlags,
     tagFrequencyMap,
@@ -125,6 +134,20 @@ function aggregateFromPromptScores(
     totalScore: engagementQuality + criticalThinking + domainKnowledge + revisionIntegration,
     confidence: Math.min(0.9, 0.5 + scored.length * 0.05),
   };
+}
+
+function computeRefinementRate(drafts: EffortScorerInput["drafts"]): number {
+  const sorted = [...drafts].sort((a, b) => a.version - b.version);
+  const aiApply = sorted.filter((d) => d.source === "AI_APPLY");
+  if (aiApply.length === 0) return 0;
+
+  let refined = 0;
+  for (const d of aiApply) {
+    const idx = sorted.findIndex((x) => x.version === d.version);
+    const nextManual = sorted.slice(idx + 1).find((x) => x.source === "MANUAL" && !x.isAutoSave);
+    if (nextManual && Math.abs(nextManual.content.length - d.content.length) > 20) refined++;
+  }
+  return Math.round((refined / aiApply.length) * 100);
 }
 
 export async function scoreEffort(input: EffortScorerInput): Promise<EffortScoreResult> {
@@ -159,5 +182,10 @@ export async function scoreEffort(input: EffortScorerInput): Promise<EffortScore
     console.error(`[effort-scorer] ${totalCount} interactions exist but NONE are scored — prompt scoring may have failed`);
   }
 
-  return aggregateFromPromptScores(input.aiInteractions, input.rubric);
+  const result = aggregateFromPromptScores(input.aiInteractions, input.rubric);
+  const refinementRate = computeRefinementRate(input.drafts);
+  if (refinementRate > 0) {
+    result.analysis.overallNarrative = `${result.analysis.overallNarrative} Post-apply manual refinement rate: ${refinementRate}%.`;
+  }
+  return result;
 }

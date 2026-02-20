@@ -1,4 +1,5 @@
 import { getProvider, hasAiProvider } from "./index";
+import type { AiEditProposal } from "@/types";
 
 const CANNED_RESPONSES: Record<string, string> = {
   critique:
@@ -38,13 +39,144 @@ export async function sendCoachMessage({
   }
 
   const provider = getProvider();
-  const response = await provider.complete({
-    systemPrompt,
-    messages: [{ role: "user", content: userMessage }],
-  });
+  let response;
+  try {
+    response = await provider.complete({
+      systemPrompt,
+      maxTokens: 1024,
+      messages: [{ role: "user", content: userMessage }],
+    });
+  } catch (e) {
+    console.error("sendCoachMessage: provider.complete() threw:", e);
+    return { text: "I couldn't generate a response. Please try again.", model: "error" };
+  }
 
   if (!response.text) return { text: "I couldn't generate a response. Please try again.", model: response.model };
   return { text: response.text, model: response.model };
+}
+
+function buildFallbackProposal(
+  currentContent: string,
+  selection: string | undefined,
+  target: "selection" | "draft",
+  assignmentType: string
+): Omit<AiEditProposal, "proposalId"> {
+  const selected = selection?.trim() ?? "";
+  const rewrittenSelection = selected.length > 0
+    ? `${selected}\n\n[Improved: make this clearer, more specific, and aligned to the rubric.]`
+    : "[Improve this section for clarity and rubric alignment.]";
+  const writingNote = assignmentType === "CODING"
+    ? "[Revision note: tighten naming, add edge-case handling, and simplify structure.]"
+    : "[Revision note: strengthen clarity, tone, and flow while aligning to the rubric.]";
+  const emptyDraftHint = assignmentType === "CODING"
+    ? "[Start by drafting one clear solution, then add one supporting test.]"
+    : "[Start with one clear main line, then add one supporting line.]";
+  const rewrittenDraft = currentContent.length > 0
+    ? `${currentContent}\n\n${writingNote}`
+    : emptyDraftHint;
+
+  return {
+    target,
+    originalSelection: target === "selection" ? selected : undefined,
+    summary: "Drafted a small improvement to clarity and specificity.",
+    proposedContent: target === "selection" ? rewrittenSelection : rewrittenDraft,
+    learningNudge: "Why is this version stronger than your original wording?",
+  };
+}
+
+export async function sendCoachEditProposal({
+  systemPrompt,
+  userMessage,
+  currentContent,
+  selection,
+  language,
+  target,
+  assignmentType,
+}: {
+  systemPrompt: string;
+  userMessage: string;
+  currentContent: string;
+  selection?: string;
+  language?: string;
+  target: "selection" | "draft";
+  assignmentType: string;
+}): Promise<{ assistantMessage: string; proposal: Omit<AiEditProposal, "proposalId">; model: string }> {
+  if (!hasAiProvider()) {
+    return {
+      assistantMessage: "I drafted an edit proposal for you.",
+      proposal: buildFallbackProposal(currentContent, selection, target, assignmentType),
+      model: "canned",
+    };
+  }
+
+  const outputInstruction = target === "selection"
+    ? `proposedContent must be ONLY replacement text for the selected snippet (not the whole document).`
+    : `proposedContent must be the full revised document/code.`;
+
+  const provider = getProvider();
+  let response;
+  try {
+    response = await provider.complete({
+      systemPrompt: `${systemPrompt}
+Return only valid JSON:
+{
+  "assistantMessage": "<short message>",
+  "summary": "<one-line edit summary>",
+  "proposedContent": "<the full proposed replacement content>",
+  "learningNudge": "<short learning question>"
+}
+${outputInstruction}`,
+      maxTokens: 2048,
+      messages: [{
+        role: "user",
+        content: `Task: ${userMessage}
+Language: ${language ?? "plain"}
+Selected text:
+---
+${(selection ?? "").substring(0, 1200)}
+---
+Current full content:
+---
+${currentContent.substring(0, 8000)}
+---`,
+      }],
+    });
+  } catch (e) {
+    console.error("sendCoachEditProposal: provider.complete() threw:", e);
+    return {
+      assistantMessage: "I drafted an edit proposal for you.",
+      proposal: buildFallbackProposal(currentContent, selection, target, assignmentType),
+      model: "error",
+    };
+  }
+
+  try {
+    const jsonMatch = response.text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error("No JSON payload");
+    const parsed = JSON.parse(jsonMatch[0]);
+
+    if (!parsed?.proposedContent || typeof parsed.proposedContent !== "string") {
+      throw new Error("Missing proposedContent");
+    }
+
+    return {
+      assistantMessage: parsed.assistantMessage ?? "I drafted an edit proposal for you.",
+      proposal: {
+        target,
+        originalSelection: target === "selection" ? (selection ?? "") : undefined,
+        summary: parsed.summary ?? "Proposed edit",
+        proposedContent: parsed.proposedContent,
+        learningNudge: parsed.learningNudge ?? "What changed and why?",
+      },
+      model: response.model,
+    };
+  } catch {
+    return {
+      assistantMessage: "I drafted an edit proposal for you.",
+      proposal: buildFallbackProposal(currentContent, selection, target, assignmentType),
+      model: response.model,
+    };
+  }
 }
 
 export function getCannedResponse(promptType: string): string {

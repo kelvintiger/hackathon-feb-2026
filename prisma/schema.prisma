@@ -71,6 +71,8 @@ model Draft {
   content    String
   sections   String?  // JSON
   isAutoSave Boolean  @default(false)
+  source     String   @default("MANUAL") // "MANUAL" | "AUTOSAVE" | "AI_APPLY"
+  sourceInteractionId String?
   createdAt  DateTime @default(now())
 
   session Session @relation(fields: [sessionId], references: [id])
@@ -83,8 +85,13 @@ model AiInteraction {
   sessionId     String
   prompt        String
   response      String
+  intent        String   @default("ask") // "ask" | "edit"
   promptType    String?
   activeSection String?
+  agentPayload  String?  // JSON edit proposal payload
+  editStatus    String?  // "PROPOSED" | "APPLIED" | "REJECTED"
+  appliedDraftId String?
+  appliedAt     DateTime?
   model         String   @default("claude-sonnet-4-6")
   createdAt     DateTime @default(now())
 

@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, Code, FileIcon, Zap, BrainCircuit, MessageSquare } from "lucide-react";
+import { FileText, Code, FileIcon, Zap, BrainCircuit, MessageSquare, ListChecks } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { AssignmentDetail } from "@/types";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AssignmentReference } from "@/components/shared/AssignmentReference";
 
 const TYPE_ICONS = {
   WRITING: <FileText className="h-4 w-4" />,
@@ -63,6 +65,9 @@ type AssignmentWithSession = AssignmentDetail & {
 export default function LearnerAssignmentsPage() {
   const router = useRouter();
   const [assignments, setAssignments] = useState<AssignmentWithSession[]>([]);
+  const [assignmentDetailCache, setAssignmentDetailCache] = useState<Record<string, AssignmentDetail>>({});
+  const [previewAssignmentId, setPreviewAssignmentId] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState<string | null>(null);
   const [reopening, setReopening] = useState<string | null>(null);
@@ -154,8 +159,24 @@ export default function LearnerAssignmentsPage() {
     return null;
   }
 
+  async function openPreview(assignmentId: string) {
+    setPreviewAssignmentId(assignmentId);
+    if (assignmentDetailCache[assignmentId]) return;
+    setPreviewLoading(true);
+    try {
+      const res = await fetch(`/api/assignments/${assignmentId}`);
+      if (!res.ok) return;
+      const detail = await res.json();
+      setAssignmentDetailCache((prev) => ({ ...prev, [assignmentId]: detail }));
+    } finally {
+      setPreviewLoading(false);
+    }
+  }
+
+  const previewDetail = previewAssignmentId ? assignmentDetailCache[previewAssignmentId] : null;
+
   return (
-    <div className="p-6 max-w-3xl">
+    <div className="p-6 w-full max-w-6xl mx-auto">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">Available Assignments</h1>
         <p className="text-slate-500 text-sm mt-1">Select an assignment to start working</p>
@@ -177,7 +198,7 @@ export default function LearnerAssignmentsPage() {
           </Card>
         ) : (
           assignments.map((a) => (
-            <Card key={a.id} className="hover:shadow-md transition-shadow">
+            <Card key={a.id} className="hover:shadow-md hover:border-blue-200 transition-all">
               <CardContent className="p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
@@ -217,6 +238,13 @@ export default function LearnerAssignmentsPage() {
                         </>
                       )}
                     </div>
+                    <button
+                      onClick={() => openPreview(a.id)}
+                      className="mt-3 text-xs text-blue-600 hover:text-blue-700 font-medium inline-flex items-center gap-1"
+                    >
+                      <ListChecks className="h-3.5 w-3.5" />
+                      View prompt & rubric
+                    </button>
                   </div>
                   {renderAction(a)}
                 </div>
@@ -225,6 +253,29 @@ export default function LearnerAssignmentsPage() {
           ))
         )}
       </div>
+      <Dialog open={previewAssignmentId !== null} onOpenChange={(open) => !open && setPreviewAssignmentId(null)}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-hidden">
+          <DialogHeader>
+            <DialogTitle>Assignment Preview</DialogTitle>
+          </DialogHeader>
+          <div className="overflow-y-auto pr-1">
+            {previewLoading && !previewDetail ? (
+              <p className="text-sm text-slate-500">Loading assignment details...</p>
+            ) : previewDetail ? (
+              <AssignmentReference
+                title={previewDetail.title}
+                description={previewDetail.description}
+                constraints={previewDetail.constraints}
+                rubric={previewDetail.rubric}
+                outputWeight={previewDetail.outputWeight}
+                effortWeight={previewDetail.effortWeight}
+              />
+            ) : (
+              <p className="text-sm text-red-600">Could not load assignment details.</p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

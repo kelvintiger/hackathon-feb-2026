@@ -3,8 +3,18 @@ import { db } from "@/lib/db";
 import { generateSessionScores } from "@/lib/scoring/generate-scores";
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+  const userId = req.headers.get("x-user-id");
+  if (!userId) return NextResponse.json({ error: "x-user-id header required" }, { status: 400 });
+
   try {
     const { reflection } = await req.json();
+    const current = await db.session.findUnique({
+      where: { id: params.id },
+      select: { learnerId: true, status: true },
+    });
+    if (!current) return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    if (current.learnerId !== userId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (current.status !== "ACTIVE") return NextResponse.json({ error: "Session is not active" }, { status: 400 });
 
     // Clear all stale scores and feedback from any prior submission/review
     const cleared = await Promise.all([

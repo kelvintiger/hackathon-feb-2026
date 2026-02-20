@@ -82,7 +82,7 @@ export default function SubmissionsPage() {
   }, []);
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="p-6 w-full max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">My Submissions</h1>
@@ -90,9 +90,9 @@ export default function SubmissionsPage() {
             {loading ? "Loading..." : `${submissions.length} submission${submissions.length !== 1 ? "s" : ""}`}
           </p>
         </div>
-        <Button variant="outline" asChild>
+        {/* <Button variant="outline" asChild>
           <Link href="/learner/dashboard">View Dashboard →</Link>
-        </Button>
+        </Button> */}
       </div>
 
       <div className="space-y-4">
@@ -115,7 +115,7 @@ export default function SubmissionsPage() {
           submissions.map((sub) => {
             const statusCfg = STATUS_CONFIG[sub.status ?? "SUBMITTED"] ?? STATUS_CONFIG.SUBMITTED;
             return (
-              <Card key={sub.sessionId}>
+              <Card key={sub.sessionId} className="hover:shadow-sm transition-shadow">
                 <CardContent className="p-5 space-y-4">
                   {/* Header */}
                   <div className="flex items-start justify-between gap-4">
@@ -177,7 +177,7 @@ export default function SubmissionsPage() {
                       <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
                         Rubric Scores
                       </p>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {sub.outputScore.dimensions.map((d) => (
                           <div
                             key={d.dimension}
@@ -195,7 +195,7 @@ export default function SubmissionsPage() {
 
                   {/* Feedback */}
                   {sub.feedback && (
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <p className="text-xs font-semibold text-green-700 mb-1.5">Strengths</p>
                         <ul className="text-xs text-slate-600 space-y-1">

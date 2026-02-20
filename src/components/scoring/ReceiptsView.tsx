@@ -75,6 +75,38 @@ export function ReceiptsView({ receipts, aiInteractions }: ReceiptsViewProps) {
           </CardContent>
         </Card>
       )}
+
+      {/* AI Edit Trail */}
+      {receipts?.agentEditSummary && (
+        <Card className="border-slate-200">
+          <CardHeader className="py-3 px-4">
+            <CardTitle className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+              AI Edit Trail
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="px-4 pb-4 pt-0">
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div>
+                <div className="text-lg font-bold text-slate-900">{receipts.agentEditSummary.proposedEdits}</div>
+                <div className="text-[10px] text-slate-500">proposed</div>
+              </div>
+              <div>
+                <div className="text-lg font-bold text-green-600">{receipts.agentEditSummary.appliedEdits}</div>
+                <div className="text-[10px] text-slate-500">applied</div>
+              </div>
+              <div>
+                <div className="text-lg font-bold text-red-600">{receipts.agentEditSummary.rejectedEdits}</div>
+                <div className="text-[10px] text-slate-500">rejected</div>
+              </div>
+            </div>
+            <Separator className="my-3" />
+            <div className="text-xs text-slate-600 space-y-1">
+              <p>Avg edit size: <span className="font-medium">{receipts.agentEditSummary.avgEditSize}</span> chars</p>
+              <p>Post-apply refinement: <span className="font-medium">{receipts.agentEditSummary.postApplyManualRefinementRate}%</span></p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

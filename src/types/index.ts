@@ -54,6 +54,7 @@ export interface DraftSummary {
   version: number;
   content: string;
   isAutoSave: boolean;
+  source?: "MANUAL" | "AUTOSAVE" | "AI_APPLY";
   createdAt: string;
 }
 
@@ -81,11 +82,53 @@ export interface AiInteractionSummary {
   id: string;
   prompt: string;
   response: string;
+  intent?: AiAgentIntent | null;
+  editStatus?: AiEditStatus | null;
+  proposal?: AiEditProposal | null;
+  appliedDraftId?: string | null;
+  appliedAt?: string | null;
   promptType: string | null;
   activeSection: string | null;
   model: string;
   createdAt: string;
   scores?: PromptScores;
+}
+
+export type AiAgentIntent = "ask" | "edit";
+export type AiEditStatus = "PROPOSED" | "APPLIED" | "REJECTED";
+
+export interface AiEditProposal {
+  proposalId: string;
+  target?: "selection" | "draft";
+  originalSelection?: string;
+  summary: string;
+  proposedContent: string;
+  diffStats?: {
+    charsAdded: number;
+    charsRemoved: number;
+  };
+  learningNudge?: string;
+}
+
+export interface AiCoachRequest {
+  sessionId: string;
+  prompt: string;
+  promptType?: string;
+  intent?: AiAgentIntent;
+  activeSection?: string;
+  currentContent?: string;
+  selection?: string;
+  language?: string;
+}
+
+export interface AiCoachResponse {
+  id: string;
+  response: string;
+  model: string;
+  createdAt: string;
+  intent?: AiAgentIntent;
+  assistantMessage?: string;
+  proposal?: AiEditProposal;
 }
 
 export interface ScoreDimension {
@@ -124,6 +167,14 @@ export interface PromptTraceSummary {
   directAnswer: number;
 }
 
+export interface AgentEditSummary {
+  proposedEdits: number;
+  appliedEdits: number;
+  rejectedEdits: number;
+  avgEditSize: number;
+  postApplyManualRefinementRate: number;
+}
+
 export interface ConversationDimensionAnalysis {
   score: number;
   rationale: string;
@@ -149,6 +200,7 @@ export interface ReceiptsData {
   rubricDeltas: RubricDelta[];
   diffSummary: DiffSummary;
   promptTraceSummary: PromptTraceSummary;
+  agentEditSummary?: AgentEditSummary;
   reflectionExcerpt: string;
 }
 

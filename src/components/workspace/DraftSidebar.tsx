@@ -14,6 +14,12 @@ interface DraftSidebarProps {
 }
 
 export function DraftSidebar({ drafts, selectedDraftId, onSelectDraft, onSave, onSubmit, saving }: DraftSidebarProps) {
+  function getLabel(d: DraftSummary): string {
+    if (d.source === "AI_APPLY") return "AI Apply";
+    if (d.source === "AUTOSAVE" || d.isAutoSave) return "● Auto";
+    return `Draft ${d.version}`;
+  }
+
   return (
     <div className="w-48 bg-white border-r border-slate-200 flex flex-col">
       <div className="p-3 border-b border-slate-100">
@@ -30,7 +36,7 @@ export function DraftSidebar({ drafts, selectedDraftId, onSelectDraft, onSave, o
                 : "hover:bg-slate-50 text-slate-600"
             }`}
           >
-            <div className="font-medium">{d.isAutoSave ? "● Auto" : `Draft ${d.version}`}</div>
+            <div className="font-medium">{getLabel(d)}</div>
             <div className="text-slate-400">{formatShortTime(d.createdAt)}</div>
           </button>
         ))}

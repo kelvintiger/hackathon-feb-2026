@@ -15,27 +15,53 @@ const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
 interface CodeEditorProps {
   code: string;
   onChange: (code: string) => void;
+  onSelectionChange?: (selection: string) => void;
   readOnly: boolean;
   language?: string;
+  height?: string | number;
+  nonInteractive?: boolean;
 }
 
-export function CodeEditor({ code, onChange, readOnly, language = "javascript" }: CodeEditorProps) {
+export function CodeEditor({
+  code,
+  onChange,
+  onSelectionChange,
+  readOnly,
+  language = "javascript",
+  height = "100%",
+  nonInteractive = false,
+}: CodeEditorProps) {
   return (
-    <MonacoEditor
-      height="100%"
-      language={language}
-      theme="vs-light"
-      value={code}
-      onChange={(v) => !readOnly && onChange(v ?? "")}
-      options={{
-        readOnly,
-        minimap: { enabled: false },
-        fontSize: 13,
-        lineNumbers: "on",
-        wordWrap: "on",
-        scrollBeyondLastLine: false,
-        automaticLayout: true,
-      }}
-    />
+    <div className={nonInteractive ? "pointer-events-none" : ""}>
+      <MonacoEditor
+        height={height}
+        language={language}
+        theme="vs-light"
+        value={code}
+        onChange={(v) => !readOnly && onChange(v ?? "")}
+        onMount={(editor) => {
+          editor.onDidChangeCursorSelection((e) => {
+            const model = editor.getModel();
+            if (!model) return;
+            const selected = model.getValueInRange(e.selection);
+            onSelectionChange?.(selected);
+          });
+        }}
+        options={{
+          readOnly,
+          domReadOnly: readOnly,
+          minimap: { enabled: false },
+          fontSize: 13,
+          lineNumbers: "on",
+          wordWrap: "on",
+          scrollBeyondLastLine: false,
+          automaticLayout: true,
+          renderLineHighlight: readOnly && nonInteractive ? "none" : "line",
+          cursorWidth: readOnly && nonInteractive ? 0 : 2,
+          selectionHighlight: !(readOnly && nonInteractive),
+          occurrencesHighlight: readOnly && nonInteractive ? "off" : "singleFile",
+        }}
+      />
+    </div>
   );
 }
