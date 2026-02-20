@@ -156,7 +156,7 @@ export default function SubmissionsPage() {
                             <div className="text-xl font-bold text-slate-900">
                               {Math.round(sub.outputScore.total)}
                             </div>
-                            <div className="text-xs text-slate-500">Output</div>
+                            <div className="text-sm text-slate-600 font-medium">Output</div>
                           </div>
                         )}
                         {sub.effortScore && (
@@ -164,7 +164,7 @@ export default function SubmissionsPage() {
                             <div className="text-xl font-bold text-slate-900">
                               {Math.round(sub.effortScore.total)}
                             </div>
-                            <div className="text-xs text-slate-500">Effort</div>
+                            <div className="text-sm text-slate-600 font-medium">Effort</div>
                           </div>
                         )}
                       </div>
@@ -174,7 +174,7 @@ export default function SubmissionsPage() {
                   {/* Dimension breakdown */}
                   {sub.outputScore && sub.outputScore.dimensions.length > 0 && (
                     <div>
-                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                      <p className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">
                         Rubric Scores
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -183,8 +183,8 @@ export default function SubmissionsPage() {
                             key={d.dimension}
                             className="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2"
                           >
-                            <span className="text-xs text-slate-700 truncate mr-2">{d.dimension}</span>
-                            <span className="text-xs font-semibold text-slate-900 flex-shrink-0">
+                            <span className="text-sm text-slate-700 truncate mr-2">{d.dimension}</span>
+                            <span className="text-sm font-bold text-slate-900 flex-shrink-0">
                               {d.finalScore ?? d.score}/{d.maxScore ?? 5}
                             </span>
                           </div>
@@ -197,8 +197,8 @@ export default function SubmissionsPage() {
                   {sub.feedback && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <p className="text-xs font-semibold text-green-700 mb-1.5">Strengths</p>
-                        <ul className="text-xs text-slate-600 space-y-1">
+                        <p className="text-sm font-semibold text-green-700 mb-1.5">Strengths</p>
+                        <ul className="text-sm text-slate-600 space-y-1">
                           {sub.feedback.strengths.map((s, i) => (
                             <li key={i} className="flex gap-1.5">
                               <span className="text-green-500 shrink-0">+</span>
@@ -208,8 +208,8 @@ export default function SubmissionsPage() {
                         </ul>
                       </div>
                       <div>
-                        <p className="text-xs font-semibold text-amber-700 mb-1.5">Areas to Improve</p>
-                        <ul className="text-xs text-slate-600 space-y-1">
+                        <p className="text-sm font-semibold text-amber-700 mb-1.5">Areas to Improve</p>
+                        <ul className="text-sm text-slate-600 space-y-1">
                           {sub.feedback.improvements.map((s, i) => (
                             <li key={i} className="flex gap-1.5">
                               <span className="text-amber-500 shrink-0">→</span>
@@ -233,7 +233,7 @@ export default function SubmissionsPage() {
 
                   {/* Pending message */}
                   {!sub.outputScore && (
-                    <p className="text-xs text-slate-400 italic">
+                    <p className="text-sm text-slate-400 italic">
                       Awaiting tester review — scores will appear here once reviewed.
                     </p>
                   )}

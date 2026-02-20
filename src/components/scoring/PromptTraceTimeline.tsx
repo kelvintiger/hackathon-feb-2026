@@ -25,51 +25,51 @@ interface PromptTraceTimelineProps {
 
 export function PromptTraceTimeline({ interactions, summary }: PromptTraceTimelineProps) {
   if (!interactions.length) {
-    return <p className="text-xs text-slate-400 italic">No AI interactions recorded.</p>;
+    return <p className="text-sm text-slate-400 italic">No AI interactions recorded.</p>;
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {interactions.map((ai) => {
         const type = ai.promptType ?? "custom";
         const colorClass = TYPE_COLORS[type] ?? TYPE_COLORS.custom;
         return (
-          <div key={ai.id} className="flex items-start gap-2">
-            <span className="text-[10px] text-slate-400 flex-shrink-0 mt-0.5 w-12 text-right">
+          <div key={ai.id} className="flex items-start gap-3">
+            <span className="text-xs text-slate-400 flex-shrink-0 mt-0.5 w-14 text-right font-mono">
               {formatShortTime(ai.createdAt)}
             </span>
             <div className="min-w-0 flex-1">
-              <span className={`inline-block text-[10px] font-medium px-1.5 py-0.5 rounded ${colorClass}`}>
+              <span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded ${colorClass}`}>
                 {type}
               </span>
               {ai.intent === "edit" && ai.editStatus && (
-                <span className={`inline-block ml-1 text-[10px] font-medium px-1.5 py-0.5 rounded ${STATUS_COLORS[ai.editStatus] ?? STATUS_COLORS.PROPOSED}`}>
+                <span className={`inline-block ml-1 text-xs font-medium px-2 py-0.5 rounded ${STATUS_COLORS[ai.editStatus] ?? STATUS_COLORS.PROPOSED}`}>
                   {ai.editStatus}
                 </span>
               )}
-              <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{ai.prompt}</p>
+              <p className="text-sm text-slate-600 mt-1 line-clamp-2">{ai.prompt}</p>
               {ai.scores && (
-                <div className="mt-1">
-                  <div className="flex gap-1.5 items-center">
+                <div className="mt-1.5">
+                  <div className="flex gap-2 items-center flex-wrap">
                     {[
-                      { label: "E", score: ai.scores.engagementScore, color: "bg-blue-400" },
-                      { label: "C", score: ai.scores.criticalThinkingScore, color: "bg-amber-400" },
-                      { label: "D", score: ai.scores.domainKnowledgeScore, color: "bg-purple-400" },
-                      { label: "R", score: ai.scores.revisionIntegrationScore, color: "bg-green-400" },
+                      { label: "Engage", score: ai.scores.engagementScore, color: "bg-blue-400" },
+                      { label: "Critical", score: ai.scores.criticalThinkingScore, color: "bg-amber-400" },
+                      { label: "Domain", score: ai.scores.domainKnowledgeScore, color: "bg-purple-400" },
+                      { label: "Revision", score: ai.scores.revisionIntegrationScore, color: "bg-green-400" },
                     ].map(({ label, score, color }) => (
-                      <div key={label} className="flex items-center gap-0.5" title={`${label === "E" ? "Engagement" : label === "C" ? "Critical Thinking" : label === "D" ? "Domain Knowledge" : "Revision Integration"}: ${score}/10`}>
-                        <span className="text-[9px] text-slate-400">{label}</span>
-                        <div className="w-8 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div key={label} className="flex items-center gap-1" title={`${label}: ${score}/10`}>
+                        <span className="text-xs text-slate-500 font-medium">{label}</span>
+                        <div className="w-12 h-2.5 bg-slate-100 rounded-full overflow-hidden">
                           <div className={`h-full ${color} rounded-full`} style={{ width: `${(score ?? 0) * 10}%` }} />
                         </div>
-                        <span className="text-[9px] text-slate-400">{score}</span>
+                        <span className="text-xs text-slate-600 font-semibold">{score}</span>
                       </div>
                     ))}
                   </div>
                   {ai.scores.knowledgeFacts.length > 0 && (
-                    <div className="flex flex-wrap gap-0.5 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1.5">
                       {ai.scores.knowledgeFacts.map((dimension, i) => (
-                        <span key={i} className="text-[9px] bg-purple-50 text-purple-600 px-1 py-0.5 rounded" title={`Rubric dimension: ${dimension}`}>
+                        <span key={i} className="text-xs bg-purple-50 text-purple-600 px-1.5 py-0.5 rounded font-medium" title={`Rubric dimension: ${dimension}`}>
                           {dimension}
                         </span>
                       ))}
@@ -84,11 +84,11 @@ export function PromptTraceTimeline({ interactions, summary }: PromptTraceTimeli
 
       {summary && (
         <>
-          <Separator className="my-2" />
-          <div className="flex items-center justify-between text-xs text-slate-500">
+          <Separator className="my-3" />
+          <div className="flex items-center justify-between text-sm text-slate-500">
             <span>{summary.learningOriented}/{summary.totalPrompts} learning-oriented</span>
             {summary.directAnswer > 0 && (
-              <span className="text-amber-600">{summary.directAnswer} direct answers</span>
+              <span className="text-amber-600 font-medium">{summary.directAnswer} direct answers</span>
             )}
           </div>
         </>

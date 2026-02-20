@@ -80,7 +80,7 @@ export default function AssignmentsPage() {
                   <div>
                     <div className="flex items-center gap-2 mb-1.5">
                       <Badge className={TYPE_BADGE[a.type]}>{a.type}</Badge>
-                      <span className="text-xs text-slate-400">{a.aiMode} mode</span>
+                      <span className="text-sm text-slate-500 font-medium">{a.aiMode} mode</span>
                     </div>
                     <h3 className="font-semibold text-slate-900">{a.title}</h3>
                     <p className="text-sm text-slate-500 mt-0.5">

@@ -24,7 +24,7 @@ export function DrillCards({ drills, onDrill }: DrillCardsProps) {
                 <span className="text-blue-600 text-xs font-bold">▶</span>
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-800">{drill.title}</p>
+                <p className="text-sm font-semibold text-slate-800">{drill.title}</p>
                 <p className="text-xs text-slate-400 truncate">
                   {drill.prompt.substring(0, 60)}...
                 </p>

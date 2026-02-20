@@ -89,7 +89,7 @@ function ReviewQueueContent() {
           <p className="text-slate-500 text-sm mt-1">
             {loading ? "Loading..." : `${pending.length} pending · ${items.length} total`}
           </p>
-          <p className="text-slate-400 text-xs mt-1">Blind queue mode: learner identities are hidden until reviewer reveal.</p>
+          <p className="text-slate-400 text-sm mt-1">Blind queue mode: learner identities are hidden until reviewer reveal.</p>
         </div>
       </div>
 
@@ -139,9 +139,9 @@ function ReviewQueueContent() {
                         {STATUS_LABEL[item.status] ?? item.status.replace("_", " ")}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-slate-500 text-xs" title={item.submittedAt ?? ""}>{formatRelativeTime(item.submittedAt)}</TableCell>
+                    <TableCell className="text-slate-500 text-sm" title={item.submittedAt ?? ""}>{formatRelativeTime(item.submittedAt)}</TableCell>
                     <TableCell className="text-right">
-                      <Button variant="link" asChild className="text-blue-600 p-0 h-auto font-medium text-xs">
+                      <Button variant="link" asChild className="text-blue-600 p-0 h-auto font-medium text-sm">
                         <Link href={`/tester/review/${item.sessionId}`}>Review →</Link>
                       </Button>
                     </TableCell>

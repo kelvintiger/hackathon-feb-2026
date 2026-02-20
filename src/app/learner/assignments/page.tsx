@@ -221,13 +221,13 @@ export default function LearnerAssignmentsPage() {
                     </div>
                     <h3 className="font-semibold text-slate-900 text-base">{a.title}</h3>
                     <p className="text-sm text-slate-500 mt-1 line-clamp-2">{a.description}</p>
-                    <div className="mt-3 flex gap-4 text-xs text-slate-400">
+                    <div className="mt-3 flex gap-4 text-sm text-slate-500">
                       <span className="flex items-center gap-1">
-                        <span className="font-medium text-slate-600">{a.outputWeight}%</span> output
+                        <span className="font-semibold text-slate-700">{a.outputWeight}%</span> output
                       </span>
                       <span className="text-slate-300">·</span>
                       <span className="flex items-center gap-1">
-                        <span className="font-medium text-slate-600">{a.effortWeight}%</span> effort
+                        <span className="font-semibold text-slate-700">{a.effortWeight}%</span> effort
                       </span>
                       {a.dueDate && (
                         <>
@@ -240,7 +240,7 @@ export default function LearnerAssignmentsPage() {
                     </div>
                     <button
                       onClick={() => openPreview(a.id)}
-                      className="mt-3 text-xs text-blue-600 hover:text-blue-700 font-medium inline-flex items-center gap-1"
+                      className="mt-3 text-sm text-blue-600 hover:text-blue-700 font-medium inline-flex items-center gap-1"
                     >
                       <ListChecks className="h-3.5 w-3.5" />
                       View prompt & rubric

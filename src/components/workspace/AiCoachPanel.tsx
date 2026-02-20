@@ -89,7 +89,7 @@ function renderInlineMarkdown(line: string): React.ReactNode[] {
     const token = match[0];
     if (token.startsWith("`") && token.endsWith("`")) {
       tokens.push(
-        <code key={`${match.index}-code`} className="rounded bg-slate-200/70 px-1 py-0.5 text-[11px] font-mono">
+        <code key={`${match.index}-code`} className="rounded bg-slate-200/70 px-1 py-0.5 text-xs font-mono">
           {token.slice(1, -1)}
         </code>
       );
@@ -123,11 +123,11 @@ function MessageMarkdown({ text }: { text: string }) {
           return (
             <div key={`code-${index}`} className="rounded-md border border-slate-200 bg-slate-50 text-slate-900 overflow-hidden">
               {segment.language && (
-                <div className="px-2 py-0.5 text-[10px] uppercase tracking-wide text-slate-500 border-b border-slate-200 bg-white">
+                <div className="px-2 py-0.5 text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200 bg-white">
                   {segment.language}
                 </div>
               )}
-              <pre className="px-2 py-1.5 text-[11px] leading-snug overflow-x-auto">
+              <pre className="px-2 py-1.5 text-xs leading-snug overflow-x-auto">
                 <code>{segment.content}</code>
               </pre>
             </div>
@@ -203,27 +203,27 @@ export function AiCoachPanel({
 
       <div className="flex-1 overflow-auto p-3 space-y-3">
         {messages.length === 0 && (
-          <p className="text-xs text-slate-400 text-center mt-4">Ask for guidance or request an edit proposal.</p>
+          <p className="text-sm text-slate-400 text-center mt-4">Ask for guidance or request an edit proposal.</p>
         )}
         {messages.map((msg, i) => (
           <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[95%] rounded-lg px-3 py-2 text-xs leading-relaxed ${msg.role === "user" ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-800"}`}>
+            <div className={`max-w-[95%] rounded-lg px-3 py-2.5 text-sm leading-relaxed ${msg.role === "user" ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-800"}`}>
               {msg.role === "ai" ? (
                 <MessageMarkdown text={msg.text} />
               ) : (
                 <p className="whitespace-pre-wrap break-words">{msg.text}</p>
               )}
               {msg.proposal && (
-                <div className="mt-2 rounded border border-slate-200 bg-white p-2 space-y-2 text-slate-700">
-                  <p className="font-medium text-xs">{msg.proposal.summary}</p>
+                <div className="mt-2 rounded border border-slate-200 bg-white p-2.5 space-y-2 text-slate-700">
+                  <p className="font-semibold text-sm">{msg.proposal.summary}</p>
                   {msg.proposal.learningNudge && (
-                    <p className="text-[11px] text-slate-500">{msg.proposal.learningNudge}</p>
+                    <p className="text-xs text-slate-500">{msg.proposal.learningNudge}</p>
                   )}
-                  <pre className="text-[10px] bg-slate-50 rounded p-2 max-h-28 overflow-auto whitespace-pre-wrap">{msg.proposal.proposedContent}</pre>
+                  <pre className="text-xs bg-slate-50 rounded p-2 max-h-28 overflow-auto whitespace-pre-wrap">{msg.proposal.proposedContent}</pre>
                   <div className="flex gap-2">
                     <Button
                       size="sm"
-                      className="h-6 px-2 text-[10px] bg-green-600 hover:bg-green-700"
+                      className="h-7 px-3 text-xs bg-green-600 hover:bg-green-700"
                       disabled={loading || msg.editStatus !== "PROPOSED" || !msg.interactionId}
                       onClick={() => msg.interactionId && onApply(msg.interactionId, msg.proposal!.proposalId)}
                     >
@@ -232,14 +232,14 @@ export function AiCoachPanel({
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-6 px-2 text-[10px]"
+                      className="h-7 px-3 text-xs"
                       disabled={loading || msg.editStatus !== "PROPOSED" || !msg.interactionId}
                       onClick={() => msg.interactionId && onReject(msg.interactionId, msg.proposal!.proposalId)}
                     >
                       Reject
                     </Button>
                     {msg.editStatus && msg.editStatus !== "PROPOSED" && (
-                      <span className="text-[10px] text-slate-500 self-center">{msg.editStatus}</span>
+                      <span className="text-xs text-slate-500 self-center font-medium">{msg.editStatus}</span>
                     )}
                   </div>
                 </div>
@@ -249,7 +249,7 @@ export function AiCoachPanel({
         ))}
         {loading && (
           <div className="flex justify-start">
-            <div className="bg-slate-100 rounded-lg px-3 py-2 text-xs text-slate-400">Thinking...</div>
+            <div className="bg-slate-100 rounded-lg px-3 py-2.5 text-sm text-slate-500 font-medium">Thinking…</div>
           </div>
         )}
         <div ref={chatEndRef} />
@@ -257,23 +257,23 @@ export function AiCoachPanel({
 
       <div className="p-3 border-t border-slate-100 space-y-2">
         {hasSelection && selectedText && (
-          <div className="rounded-md border border-blue-100 bg-blue-50 px-2 py-1.5">
+          <div className="rounded-md border border-blue-100 bg-blue-50 px-2.5 py-2">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[10px] font-semibold text-blue-700 uppercase tracking-wider">Selected Text Target</p>
+              <p className="text-xs font-semibold text-blue-700 uppercase tracking-wider">Selected Text Target</p>
               {onClearSelection && (
                 <button
                   onClick={onClearSelection}
-                  className="text-[10px] text-blue-600 hover:text-blue-700 underline"
+                  className="text-xs text-blue-600 hover:text-blue-700 underline"
                 >
                   Clear
                 </button>
               )}
             </div>
-            <p className="text-[11px] text-blue-800 mt-1 line-clamp-2 whitespace-pre-wrap">{selectedText}</p>
+            <p className="text-xs text-blue-800 mt-1 line-clamp-2 whitespace-pre-wrap">{selectedText}</p>
           </div>
         )}
         {errorMessage && (
-          <div className="text-[11px] text-red-700 bg-red-50 border border-red-100 rounded px-2 py-1">
+          <div className="text-xs text-red-700 bg-red-50 border border-red-100 rounded px-2.5 py-1.5">
             {errorMessage}
           </div>
         )}
@@ -289,9 +289,9 @@ export function AiCoachPanel({
           }}
           placeholder="Ask anything or request an edit..."
           rows={1}
-          className="text-xs min-h-[32px] max-h-[180px] resize-none"
+          className="text-sm min-h-[36px] max-h-[180px] resize-none"
         />
-        <Button onClick={handleSend} disabled={loading || !input.trim()} size="sm" className="h-7 w-full text-[10px] bg-blue-600 hover:bg-blue-700">
+        <Button onClick={handleSend} disabled={loading || !input.trim()} size="sm" className="h-8 w-full text-sm bg-blue-600 hover:bg-blue-700">
           Send
         </Button>
         <p className="text-xs text-slate-400 text-center">

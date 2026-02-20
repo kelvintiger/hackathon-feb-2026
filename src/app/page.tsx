@@ -102,9 +102,9 @@ export default function LandingPage() {
               key={title}
               className="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center"
             >
-              <Icon className="h-5 w-5 text-blue-400 mx-auto mb-2" />
-              <p className="text-xs font-semibold text-white">{title}</p>
-              <p className="text-xs text-slate-500 mt-1 leading-snug">{description}</p>
+              <Icon className="h-6 w-6 text-blue-400 mx-auto mb-2" />
+              <p className="text-sm font-semibold text-white">{title}</p>
+              <p className="text-sm text-slate-400 mt-1 leading-snug">{description}</p>
             </div>
           ))}
         </div>
@@ -112,7 +112,7 @@ export default function LandingPage() {
         {/* Demo account picker */}
         <div className="space-y-4">
           <div className="text-center">
-            <p className="text-slate-500 text-xs uppercase tracking-wider font-medium">
+            <p className="text-slate-400 text-sm uppercase tracking-wider font-semibold">
               Demo Accounts — Click to Sign In
             </p>
           </div>
@@ -123,15 +123,15 @@ export default function LandingPage() {
                 className="bg-slate-900 border-slate-800 hover:border-blue-500/60 hover:bg-slate-800 transition-all cursor-pointer group"
                 onClick={() => selectUser(user)}
               >
-                <CardContent className="flex items-center gap-4 p-4">
+                <CardContent className="flex items-center gap-4 p-5">
                   <div
-                    className={`w-10 h-10 rounded-full ${user.color} flex items-center justify-center text-sm font-bold text-white flex-shrink-0`}
+                    className={`w-12 h-12 rounded-full ${user.color} flex items-center justify-center text-base font-bold text-white flex-shrink-0`}
                   >
                     {user.initials}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="font-semibold text-white text-sm">{user.name}</p>
+                      <p className="font-bold text-white text-base">{user.name}</p>
                       <Badge
                         variant={user.role === "TESTER" ? "default" : "secondary"}
                         className="text-xs py-0"
@@ -139,7 +139,7 @@ export default function LandingPage() {
                         {user.role === "TESTER" ? "Tester" : "Learner"}
                       </Badge>
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5 truncate">{user.description}</p>
+                    <p className="text-sm text-slate-400 mt-0.5 truncate">{user.description}</p>
                   </div>
                   <Button
                     size="sm"
