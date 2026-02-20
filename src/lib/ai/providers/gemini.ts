@@ -13,7 +13,7 @@ export class GeminiProvider implements AiProvider {
   }
 
   async complete(request: AiCompletionRequest): Promise<AiCompletionResponse> {
-    const model = request.model ?? process.env.AI_MODEL ?? DEFAULT_MODEL;
+    const model = request.model || process.env.AI_MODEL || DEFAULT_MODEL;
 
     const generativeModel = this.client.getGenerativeModel({
       model,

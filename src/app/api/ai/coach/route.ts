@@ -163,7 +163,8 @@ Respond with specific, actionable help. Reference their actual text when possibl
       model,
       createdAt: interaction.createdAt.toISOString(),
     });
-  } catch {
+  } catch (e) {
+    console.error("POST /api/ai/coach error:", e);
     return NextResponse.json({ error: "Failed to get AI response" }, { status: 500 });
   }
 }

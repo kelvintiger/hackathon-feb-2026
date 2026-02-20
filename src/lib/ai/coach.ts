@@ -39,11 +39,17 @@ export async function sendCoachMessage({
   }
 
   const provider = getProvider();
-  const response = await provider.complete({
-    systemPrompt,
-    maxTokens: 1024,
-    messages: [{ role: "user", content: userMessage }],
-  });
+  let response;
+  try {
+    response = await provider.complete({
+      systemPrompt,
+      maxTokens: 1024,
+      messages: [{ role: "user", content: userMessage }],
+    });
+  } catch (e) {
+    console.error("sendCoachMessage: provider.complete() threw:", e);
+    return { text: "I couldn't generate a response. Please try again.", model: "error" };
+  }
 
   if (!response.text) return { text: "I couldn't generate a response. Please try again.", model: response.model };
   return { text: response.text, model: response.model };
@@ -84,8 +90,10 @@ export async function sendCoachEditProposal({
   }
 
   const provider = getProvider();
-  const response = await provider.complete({
-    systemPrompt: `${systemPrompt}
+  let response;
+  try {
+    response = await provider.complete({
+      systemPrompt: `${systemPrompt}
 Return only valid JSON:
 {
   "assistantMessage": "<short message>",
@@ -93,10 +101,10 @@ Return only valid JSON:
   "proposedContent": "<the full proposed replacement content>",
   "learningNudge": "<short learning question>"
 }`,
-    maxTokens: 2048,
-    messages: [{
-      role: "user",
-      content: `Task: ${userMessage}
+      maxTokens: 2048,
+      messages: [{
+        role: "user",
+        content: `Task: ${userMessage}
 Language: ${language ?? "plain"}
 Selected text:
 ---
@@ -106,8 +114,16 @@ Current full content:
 ---
 ${currentContent.substring(0, 8000)}
 ---`,
-    }],
-  });
+      }],
+    });
+  } catch (e) {
+    console.error("sendCoachEditProposal: provider.complete() threw:", e);
+    return {
+      assistantMessage: "I drafted an edit proposal for you.",
+      proposal: buildFallbackProposal(currentContent, selection),
+      model: "error",
+    };
+  }
 
   try {
     const jsonMatch = response.text.match(/\{[\s\S]*\}/);
