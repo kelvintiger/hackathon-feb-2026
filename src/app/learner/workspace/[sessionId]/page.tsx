@@ -2,8 +2,25 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { formatShortTime } from "@/lib/utils";
 import type { DraftSummary, AiInteractionSummary, RubricDimension } from "@/types";
+
+const MonacoEditor = dynamic(() => import("@monaco-editor/react"), { ssr: false });
+
+const LANGUAGES = [
+  { value: "javascript", label: "JavaScript" },
+  { value: "typescript", label: "TypeScript" },
+  { value: "python", label: "Python" },
+  { value: "java", label: "Java" },
+  { value: "cpp", label: "C++" },
+  { value: "c", label: "C" },
+  { value: "go", label: "Go" },
+  { value: "rust", label: "Rust" },
+  { value: "html", label: "HTML" },
+  { value: "css", label: "CSS" },
+  { value: "sql", label: "SQL" },
+];
 
 const GUIDED_PROMPTS: { label: string; promptType: string; prompt: string }[] = [
   { label: "Critique", promptType: "critique", prompt: "Please critique my work so far. What's weak and what needs to be stronger?" },
@@ -33,6 +50,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
   const [reflection, setReflection] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [selectedDraft, setSelectedDraft] = useState<DraftSummary | null>(null);
+  const [language, setLanguage] = useState("javascript");
   const chatEndRef = useRef<HTMLDivElement>(null);
   const autosaveRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastSavedContent = useRef("");
@@ -174,14 +192,42 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
             <button onClick={() => setSelectedDraft(null)} className="text-xs text-amber-600 hover:text-amber-700">Return to editing</button>
           </div>
         )}
-        <div className="flex-1 p-4">
-          <textarea
-            value={displayContent}
-            onChange={(e) => !isReadOnly && setContent(e.target.value)}
-            readOnly={isReadOnly}
-            placeholder="Start writing here..."
-            className="w-full h-full resize-none text-sm text-slate-800 leading-relaxed border-0 outline-none bg-transparent placeholder-slate-300 font-mono"
-          />
+        <div className="flex-1 flex flex-col">
+          {session.assignment.type === "CODING" && (
+            <div className="flex items-center gap-2 px-4 py-2 border-b border-slate-200 bg-slate-50">
+              <label htmlFor="lang-select" className="text-xs font-medium text-slate-500">Language:</label>
+              <select
+                id="lang-select"
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                className="text-xs border border-slate-300 rounded-md px-2 py-1 bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              >
+                {LANGUAGES.map((l) => (
+                  <option key={l.value} value={l.value}>{l.label}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className="flex-1 p-4">
+          {session.assignment.type === "CODING" ? (
+            <MonacoEditor
+              height="100%"
+              language={language}
+              theme="vs-light"
+              value={displayContent}
+              onChange={(v) => !isReadOnly && setContent(v ?? "")}
+              options={{ readOnly: isReadOnly, minimap: { enabled: false }, fontSize: 13, lineNumbers: "on", wordWrap: "on", scrollBeyondLastLine: false }}
+            />
+          ) : (
+            <textarea
+              value={displayContent}
+              onChange={(e) => !isReadOnly && setContent(e.target.value)}
+              readOnly={isReadOnly}
+              placeholder="Start writing here..."
+              className="w-full h-full resize-none text-sm text-slate-800 leading-relaxed border-0 outline-none bg-transparent placeholder-slate-300 font-mono"
+            />
+          )}
+          </div>
         </div>
       </div>
 
