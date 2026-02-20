@@ -74,11 +74,46 @@ export interface AiInteractionSummary {
   id: string;
   prompt: string;
   response: string;
+  intent?: AiAgentIntent | null;
   promptType: string | null;
   activeSection: string | null;
   model: string;
   createdAt: string;
   scores?: PromptScores;
+}
+
+export type AiAgentIntent = "ask" | "edit";
+
+export interface AiEditProposal {
+  proposalId: string;
+  summary: string;
+  proposedContent: string;
+  diffStats?: {
+    charsAdded: number;
+    charsRemoved: number;
+  };
+  learningNudge?: string;
+}
+
+export interface AiCoachRequest {
+  sessionId: string;
+  prompt: string;
+  promptType?: string;
+  intent?: AiAgentIntent;
+  activeSection?: string;
+  currentContent?: string;
+  selection?: string;
+  language?: string;
+}
+
+export interface AiCoachResponse {
+  id: string;
+  response: string;
+  model: string;
+  createdAt: string;
+  intent?: AiAgentIntent;
+  assistantMessage?: string;
+  proposal?: AiEditProposal;
 }
 
 export interface ScoreDimension {

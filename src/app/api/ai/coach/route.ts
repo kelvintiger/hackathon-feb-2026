@@ -3,9 +3,22 @@ import { db } from "@/lib/db";
 import { sendCoachMessage } from "@/lib/ai/coach";
 import { scorePrompt } from "@/lib/scoring/prompt-scorer";
 
+function getModeInstruction(aiMode: string): string {
+  switch (aiMode) {
+    case "COACH":
+      return "Mode: COACH. Do not complete the student's task for them. Prioritize questions, critique, hints, and next steps over full rewrites.";
+    case "ASSIST":
+      return "Mode: ASSIST. You may give direct help and concrete rewrite suggestions, but keep explanations brief and practical.";
+    case "OPEN":
+      return "Mode: OPEN. Help directly as requested, including concrete rewrites or code changes.";
+    default:
+      return "Mode: COACH. Prioritize guidance and learning-oriented support.";
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
-    const { sessionId, prompt, promptType, activeSection, currentContent } = await req.json();
+    const { sessionId, prompt, promptType, activeSection, currentContent, intent } = await req.json();
     if (!sessionId || !prompt) {
       return NextResponse.json({ error: "sessionId and prompt required" }, { status: 400 });
     }
@@ -19,10 +32,14 @@ export async function POST(req: NextRequest) {
 
     const rubric = JSON.parse(session.assignment.rubric);
     const rubricList = rubric.map((r: { dimension: string; maxPoints: number }) => `- ${r.dimension} (${r.maxPoints} pts)`).join("\n");
+    const modeInstruction = getModeInstruction(session.assignment.aiMode);
+    const requestIntent = intent === "edit" ? "edit" : "ask";
 
     const activeSnippet = activeSection ? `\nThe student has selected this section for discussion:\n---\n${activeSection.substring(0, 500)}\n---\n` : "";
 
-    const systemPrompt = `You are an AI assistant for an educational assignment. Help the student however they ask — write content, debug code, give feedback, or answer questions directly.
+    const systemPrompt = `You are an AI assistant for an educational assignment.
+${modeInstruction}
+Current user intent: ${requestIntent}.
 
 Assignment: ${session.assignment.title}
 Rubric dimensions:
