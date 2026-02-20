@@ -1,4 +1,4 @@
-# Knowl — API Contracts
+# Knowl — API Contractss
 
 ## Base URL
 - Local: `http://localhost:3000/api`
