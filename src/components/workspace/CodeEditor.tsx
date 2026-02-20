@@ -15,11 +15,18 @@ const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
 interface CodeEditorProps {
   code: string;
   onChange: (code: string) => void;
+  onSelectionChange?: (selection: string) => void;
   readOnly: boolean;
   language?: string;
 }
 
-export function CodeEditor({ code, onChange, readOnly, language = "javascript" }: CodeEditorProps) {
+export function CodeEditor({
+  code,
+  onChange,
+  onSelectionChange,
+  readOnly,
+  language = "javascript",
+}: CodeEditorProps) {
   return (
     <MonacoEditor
       height="100%"
@@ -27,6 +34,14 @@ export function CodeEditor({ code, onChange, readOnly, language = "javascript" }
       theme="vs-light"
       value={code}
       onChange={(v) => !readOnly && onChange(v ?? "")}
+      onMount={(editor) => {
+        editor.onDidChangeCursorSelection((e) => {
+          const model = editor.getModel();
+          if (!model) return;
+          const selected = model.getValueInRange(e.selection);
+          onSelectionChange?.(selected);
+        });
+      }}
       options={{
         readOnly,
         minimap: { enabled: false },

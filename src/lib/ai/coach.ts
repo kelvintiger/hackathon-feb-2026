@@ -1,4 +1,5 @@
 import { getProvider, hasAiProvider } from "./index";
+import type { AiEditProposal } from "@/types";
 
 const CANNED_RESPONSES: Record<string, string> = {
   critique:
@@ -46,6 +47,93 @@ export async function sendCoachMessage({
 
   if (!response.text) return { text: "I couldn't generate a response. Please try again.", model: response.model };
   return { text: response.text, model: response.model };
+}
+
+function buildFallbackProposal(currentContent: string, selection: string | undefined): Omit<AiEditProposal, "proposalId"> {
+  const target = selection && selection.trim().length > 0 ? selection : currentContent.slice(0, 200);
+  const rewritten = target.length > 0
+    ? `${target}\n\n[Improved: make this clearer, more specific, and aligned to the rubric.]`
+    : "[Start by drafting one clear thesis sentence, then add one supporting example.]";
+
+  return {
+    summary: "Drafted a small improvement to clarity and specificity.",
+    proposedContent: rewritten,
+    learningNudge: "Why is this version stronger than your original wording?",
+  };
+}
+
+export async function sendCoachEditProposal({
+  systemPrompt,
+  userMessage,
+  currentContent,
+  selection,
+  language,
+}: {
+  systemPrompt: string;
+  userMessage: string;
+  currentContent: string;
+  selection?: string;
+  language?: string;
+}): Promise<{ assistantMessage: string; proposal: Omit<AiEditProposal, "proposalId">; model: string }> {
+  if (!hasAiProvider()) {
+    return {
+      assistantMessage: "I drafted an edit proposal for you.",
+      proposal: buildFallbackProposal(currentContent, selection),
+      model: "canned",
+    };
+  }
+
+  const provider = getProvider();
+  const response = await provider.complete({
+    systemPrompt: `${systemPrompt}
+Return only valid JSON:
+{
+  "assistantMessage": "<short message>",
+  "summary": "<one-line edit summary>",
+  "proposedContent": "<the full proposed replacement content>",
+  "learningNudge": "<short learning question>"
+}`,
+    maxTokens: 2048,
+    messages: [{
+      role: "user",
+      content: `Task: ${userMessage}
+Language: ${language ?? "plain"}
+Selected text:
+---
+${(selection ?? "").substring(0, 1200)}
+---
+Current full content:
+---
+${currentContent.substring(0, 8000)}
+---`,
+    }],
+  });
+
+  try {
+    const jsonMatch = response.text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error("No JSON payload");
+    const parsed = JSON.parse(jsonMatch[0]);
+
+    if (!parsed?.proposedContent || typeof parsed.proposedContent !== "string") {
+      throw new Error("Missing proposedContent");
+    }
+
+    return {
+      assistantMessage: parsed.assistantMessage ?? "I drafted an edit proposal for you.",
+      proposal: {
+        summary: parsed.summary ?? "Proposed edit",
+        proposedContent: parsed.proposedContent,
+        learningNudge: parsed.learningNudge ?? "What changed and why?",
+      },
+      model: response.model,
+    };
+  } catch {
+    return {
+      assistantMessage: "I drafted an edit proposal for you.",
+      proposal: buildFallbackProposal(currentContent, selection),
+      model: response.model,
+    };
+  }
 }
 
 export function getCannedResponse(promptType: string): string {

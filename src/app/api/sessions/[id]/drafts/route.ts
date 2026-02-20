@@ -14,6 +14,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
         version: d.version,
         content: d.content,
         isAutoSave: d.isAutoSave,
+        source: d.source,
         createdAt: d.createdAt.toISOString(),
       }))
     );

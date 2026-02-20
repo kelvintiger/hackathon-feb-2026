@@ -54,7 +54,15 @@ export async function GET(_req: NextRequest, { params }: { params: { sessionId: 
       finalDraft: finalDraft ? { id: finalDraft.id, version: finalDraft.version, content: finalDraft.content, isAutoSave: finalDraft.isAutoSave, createdAt: finalDraft.createdAt.toISOString() } : null,
       allDrafts: session.drafts.map((d) => ({ id: d.id, version: d.version, content: d.content, isAutoSave: d.isAutoSave, createdAt: d.createdAt.toISOString() })),
       aiInteractions: session.aiInteractions.map((ai) => ({
-        id: ai.id, prompt: ai.prompt, response: ai.response, promptType: ai.promptType, activeSection: ai.activeSection, model: ai.model, createdAt: ai.createdAt.toISOString(),
+        id: ai.id,
+        prompt: ai.prompt,
+        response: ai.response,
+        intent: ai.intent,
+        editStatus: ai.editStatus,
+        promptType: ai.promptType,
+        activeSection: ai.activeSection,
+        model: ai.model,
+        createdAt: ai.createdAt.toISOString(),
         scores: ai.scoredAt ? {
           engagementScore: ai.engagementScore,
           criticalThinkingScore: ai.criticalThinkingScore,

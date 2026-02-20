@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { sendCoachMessage } from "@/lib/ai/coach";
+import { sendCoachEditProposal, sendCoachMessage } from "@/lib/ai/coach";
 import { scorePrompt } from "@/lib/scoring/prompt-scorer";
+import type { AiEditProposal } from "@/types";
 
 function getModeInstruction(aiMode: string): string {
   switch (aiMode) {
@@ -17,8 +18,20 @@ function getModeInstruction(aiMode: string): string {
 }
 
 export async function POST(req: NextRequest) {
+  const userId = req.headers.get("x-user-id");
+  if (!userId) return NextResponse.json({ error: "x-user-id header required" }, { status: 400 });
+
   try {
-    const { sessionId, prompt, promptType, activeSection, currentContent, intent } = await req.json();
+    const {
+      sessionId,
+      prompt,
+      promptType,
+      activeSection,
+      currentContent,
+      intent,
+      selection,
+      language,
+    } = await req.json();
     if (!sessionId || !prompt) {
       return NextResponse.json({ error: "sessionId and prompt required" }, { status: 400 });
     }
@@ -29,6 +42,8 @@ export async function POST(req: NextRequest) {
       include: { assignment: true },
     });
     if (!session) return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    if (session.learnerId !== userId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (session.status !== "ACTIVE") return NextResponse.json({ error: "Session is not active" }, { status: 400 });
 
     const rubric = JSON.parse(session.assignment.rubric);
     const rubricList = rubric.map((r: { dimension: string; maxPoints: number }) => `- ${r.dimension} (${r.maxPoints} pts)`).join("\n");
@@ -52,7 +67,35 @@ ${(currentContent ?? "").substring(0, 2000)}
 ${activeSnippet}
 Respond with specific, actionable help. Reference their actual text when possible. Keep responses under 200 words.`;
 
-    const { text: responseText, model } = await sendCoachMessage({ systemPrompt, userMessage: prompt });
+    let responseText = "";
+    let model = "canned";
+    let proposal: AiEditProposal | null = null;
+
+    if (requestIntent === "edit") {
+      const edit = await sendCoachEditProposal({
+        systemPrompt,
+        userMessage: prompt,
+        currentContent: currentContent ?? "",
+        selection,
+        language,
+      });
+      responseText = edit.assistantMessage;
+      model = edit.model;
+      proposal = {
+        proposalId: "",
+        summary: edit.proposal.summary,
+        proposedContent: edit.proposal.proposedContent,
+        learningNudge: edit.proposal.learningNudge,
+        diffStats: {
+          charsAdded: Math.max(0, edit.proposal.proposedContent.length - (currentContent ?? "").length),
+          charsRemoved: Math.max(0, (currentContent ?? "").length - edit.proposal.proposedContent.length),
+        },
+      };
+    } else {
+      const chat = await sendCoachMessage({ systemPrompt, userMessage: prompt });
+      responseText = chat.text;
+      model = chat.model;
+    }
 
     // Log interaction
     const interaction = await db.aiInteraction.create({
@@ -60,11 +103,22 @@ Respond with specific, actionable help. Reference their actual text when possibl
         sessionId,
         prompt,
         response: responseText,
+        intent: requestIntent,
         promptType: promptType ?? "custom",
         activeSection: activeSection ?? null,
+        agentPayload: proposal ? JSON.stringify(proposal) : null,
+        editStatus: proposal ? "PROPOSED" : null,
         model,
       },
     });
+
+    if (proposal) {
+      proposal.proposalId = `prop_${interaction.id}`;
+      await db.aiInteraction.update({
+        where: { id: interaction.id },
+        data: { agentPayload: JSON.stringify(proposal) },
+      });
+    }
 
     // Fire-and-forget: score this prompt asynchronously
     const previousInteractions = await db.aiInteraction.findMany({
@@ -103,6 +157,9 @@ Respond with specific, actionable help. Reference their actual text when possibl
     return NextResponse.json({
       id: interaction.id,
       response: responseText,
+      assistantMessage: responseText,
+      intent: requestIntent,
+      proposal,
       model,
       createdAt: interaction.createdAt.toISOString(),
     });

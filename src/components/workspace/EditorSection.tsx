@@ -33,6 +33,7 @@ interface EditorSectionProps {
   language: string;
   onLanguageChange: (lang: string) => void;
   onChange: (content: string) => void;
+  onSelectionChange: (selection: string) => void;
   onExitReadOnly: () => void;
 }
 
@@ -44,6 +45,7 @@ export function EditorSection({
   language,
   onLanguageChange,
   onChange,
+  onSelectionChange,
   onExitReadOnly,
 }: EditorSectionProps) {
   const [testCode, setTestCode] = useState(
@@ -139,11 +141,17 @@ export function EditorSection({
             <CodeEditor
               code={displayContent}
               onChange={onChange}
+              onSelectionChange={onSelectionChange}
               readOnly={isReadOnly}
               language={language}
             />
           ) : (
-            <WritingEditor content={displayContent} onChange={onChange} readOnly={isReadOnly} />
+            <WritingEditor
+              content={displayContent}
+              onChange={onChange}
+              onSelectionChange={onSelectionChange}
+              readOnly={isReadOnly}
+            />
           )}
         </div>
 

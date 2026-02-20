@@ -47,6 +47,7 @@ export interface DraftSummary {
   version: number;
   content: string;
   isAutoSave: boolean;
+  source?: "MANUAL" | "AUTOSAVE" | "AI_APPLY";
   createdAt: string;
 }
 
@@ -75,6 +76,7 @@ export interface AiInteractionSummary {
   prompt: string;
   response: string;
   intent?: AiAgentIntent | null;
+  editStatus?: AiEditStatus | null;
   promptType: string | null;
   activeSection: string | null;
   model: string;
@@ -83,6 +85,7 @@ export interface AiInteractionSummary {
 }
 
 export type AiAgentIntent = "ask" | "edit";
+export type AiEditStatus = "PROPOSED" | "APPLIED" | "REJECTED";
 
 export interface AiEditProposal {
   proposalId: string;

@@ -3,15 +3,30 @@
 interface WritingEditorProps {
   content: string;
   onChange: (content: string) => void;
+  onSelectionChange?: (selection: string) => void;
   readOnly: boolean;
   placeholder?: string;
 }
 
-export function WritingEditor({ content, onChange, readOnly, placeholder = "Start writing here..." }: WritingEditorProps) {
+export function WritingEditor({
+  content,
+  onChange,
+  onSelectionChange,
+  readOnly,
+  placeholder = "Start writing here...",
+}: WritingEditorProps) {
+  function reportSelection(target: HTMLTextAreaElement) {
+    const { selectionStart, selectionEnd, value } = target;
+    const selection = selectionStart !== selectionEnd ? value.slice(selectionStart, selectionEnd) : "";
+    onSelectionChange?.(selection);
+  }
+
   return (
     <textarea
       value={content}
       onChange={(e) => !readOnly && onChange(e.target.value)}
+      onSelect={(e) => reportSelection(e.currentTarget)}
+      onKeyUp={(e) => reportSelection(e.currentTarget)}
       readOnly={readOnly}
       placeholder={placeholder}
       className="w-full h-full resize-none text-sm text-slate-800 leading-relaxed border-0 outline-none bg-transparent placeholder-slate-300 font-mono"

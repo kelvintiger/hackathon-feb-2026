@@ -10,7 +10,34 @@ import { AiCoachPanel } from "@/components/workspace/AiCoachPanel";
 import { SubmitDialog } from "@/components/workspace/SubmitDialog";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 
-type SessionData = { id: string; assignment: { title: string; type: string; aiMode: string }; status: string; drafts: DraftSummary[]; aiInteractions: { prompt: string; response: string }[] };
+type SessionData = {
+  id: string;
+  assignment: { title: string; type: string; aiMode: string };
+  status: string;
+  drafts: DraftSummary[];
+  aiInteractions: {
+    id: string;
+    prompt: string;
+    response: string;
+    promptType?: string | null;
+    intent?: "ask" | "edit" | null;
+    editStatus?: "PROPOSED" | "APPLIED" | "REJECTED" | null;
+  }[];
+};
+
+type ChatMessage = {
+  role: "user" | "ai";
+  text: string;
+  type?: string;
+  interactionId?: string;
+  editStatus?: "PROPOSED" | "APPLIED" | "REJECTED";
+  proposal?: {
+    proposalId: string;
+    summary: string;
+    proposedContent: string;
+    learningNudge?: string;
+  } | null;
+};
 
 function WorkspaceSkeleton() {
   return (
@@ -55,7 +82,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
   const [loading, setLoading] = useState(true);
   const [content, setContent] = useState("");
   const [drafts, setDrafts] = useState<DraftSummary[]>([]);
-  const [aiMessages, setAiMessages] = useState<{ role: "user" | "ai"; text: string; type?: string }[]>([]);
+  const [aiMessages, setAiMessages] = useState<ChatMessage[]>([]);
   const [aiLoading, setAiLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showSubmit, setShowSubmit] = useState(false);
@@ -67,7 +94,6 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
   const autosaveRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastSavedContent = useRef("");
   const savingRef = useRef(false);
-  const monacoEditorRef = useRef<unknown>(null);
 
   useEffect(() => {
     fetch(`/api/sessions/${params.sessionId}`)
@@ -79,8 +105,13 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
         if (lastDraft) { setContent(lastDraft.content); lastSavedContent.current = lastDraft.content; }
         if (data.aiInteractions.length > 0) {
           setAiMessages(data.aiInteractions.flatMap((ai) => [
-            { role: "user" as const, text: ai.prompt },
-            { role: "ai" as const, text: ai.response },
+            { role: "user" as const, text: ai.prompt, type: ai.promptType ?? "custom" },
+            {
+              role: "ai" as const,
+              text: ai.response,
+              interactionId: ai.id,
+              editStatus: ai.editStatus ?? undefined,
+            },
           ]));
         }
       })
@@ -131,7 +162,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
     return () => window.removeEventListener("beforeunload", handler);
   }, [content, saveDraft]);
 
-  async function sendAiMessage(promptText: string, promptType = "custom") {
+  async function sendAiMessage(promptText: string, promptType = "custom", intent: "ask" | "edit" = "ask") {
     if (!promptText.trim() || !session) return;
     setAiMessages((m) => [...m, { role: "user", text: promptText, type: promptType }]);
     setAiLoading(true);
@@ -140,11 +171,59 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
       const res = await fetch("/api/ai/coach", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-user-id": userId },
-        body: JSON.stringify({ sessionId: session.id, prompt: promptText, promptType, currentContent: content, activeSection: selectedText || undefined }),
+        body: JSON.stringify({
+          sessionId: session.id,
+          prompt: promptText,
+          promptType,
+          intent,
+          language,
+          currentContent: content,
+          activeSection: selectedText || undefined,
+          selection: selectedText || undefined,
+        }),
       });
       const data = await res.json();
-      setAiMessages((m) => [...m, { role: "ai", text: data.response }]);
+      setAiMessages((m) => [...m, {
+        role: "ai",
+        text: data.assistantMessage ?? data.response,
+        interactionId: data.id,
+        editStatus: data.proposal ? "PROPOSED" : undefined,
+        proposal: data.proposal ?? null,
+      }]);
     } finally { setAiLoading(false); }
+  }
+
+  async function handleApply(interactionId: string, proposalId: string) {
+    if (!session) return;
+    const userId = localStorage.getItem("userId") ?? "learner-1";
+    const res = await fetch("/api/ai/coach/apply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-user-id": userId },
+      body: JSON.stringify({ sessionId: session.id, interactionId, proposalId }),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    setSelectedDraft(null);
+    setContent(data.content);
+    lastSavedContent.current = data.content;
+    setDrafts((prev) => [...prev, { ...data.draft, content: data.content, isAutoSave: false }]);
+    setAiMessages((prev) =>
+      prev.map((m) => (m.interactionId === interactionId ? { ...m, editStatus: "APPLIED" } : m))
+    );
+  }
+
+  async function handleReject(interactionId: string, proposalId: string) {
+    if (!session) return;
+    const userId = localStorage.getItem("userId") ?? "learner-1";
+    const res = await fetch("/api/ai/coach/reject", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-user-id": userId },
+      body: JSON.stringify({ sessionId: session.id, interactionId, proposalId }),
+    });
+    if (!res.ok) return;
+    setAiMessages((prev) =>
+      prev.map((m) => (m.interactionId === interactionId ? { ...m, editStatus: "REJECTED" } : m))
+    );
   }
 
   async function handleSubmit(reflection: string) {
@@ -200,11 +279,25 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
           <EditorSection
             sessionType={session.assignment.type} displayContent={selectedDraft ? selectedDraft.content : content}
             isReadOnly={selectedDraft !== null} selectedDraftVersion={selectedDraft?.version ?? null}
-            language={language} onLanguageChange={setLanguage} onChange={setContent} onExitReadOnly={() => setSelectedDraft(null)}
+            language={language}
+            onLanguageChange={setLanguage}
+            onChange={setContent}
+            onSelectionChange={setSelectedText}
+            onExitReadOnly={() => setSelectedDraft(null)}
           />
         </ErrorBoundary>
         <ErrorBoundary>
-          <AiCoachPanel messages={aiMessages} onSend={sendAiMessage} loading={aiLoading} aiMode={session.assignment.aiMode} />
+          <AiCoachPanel
+            messages={aiMessages}
+            onAsk={(text, type) => sendAiMessage(text, type, "ask")}
+            onRequestEdit={(instruction, target) => sendAiMessage(instruction, target === "selection" ? "edit_selection" : "edit_draft", "edit")}
+            onApply={handleApply}
+            onReject={handleReject}
+            loading={aiLoading}
+            aiMode={session.assignment.aiMode}
+            sessionType={session.assignment.type}
+            hasSelection={selectedText.trim().length > 0}
+          />
         </ErrorBoundary>
         <SubmitDialog open={showSubmit} onClose={() => setShowSubmit(false)} onSubmit={handleSubmit} submitting={submitting} />
       </div>
