@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { getProvider, hasAiProvider } from "@/lib/ai";
 import type { RubricDimension, ScoreDimension } from "@/types";
 
 const FALLBACK_SCORE_RATIOS: Record<number, number> = {
@@ -16,13 +16,11 @@ export async function scoreOutput({
   rubric: RubricDimension[];
   assignmentTitle: string;
 }): Promise<{ dimensions: ScoreDimension[]; confidence: number }> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-
-  if (!apiKey) {
+  if (!hasAiProvider()) {
     return fallbackOutputScore(rubric);
   }
 
-  const client = new Anthropic({ apiKey });
+  const provider = getProvider();
 
   const prompt = `Score the following student submission against the rubric below.
 Return ONLY valid JSON, no other text.
@@ -52,13 +50,12 @@ Return this exact JSON structure:
 }`;
 
   try {
-    const message = await client.messages.create({
-      model: "claude-sonnet-4-6",
-      max_tokens: 1024,
+    const response = await provider.complete({
+      maxTokens: 1024,
       messages: [{ role: "user", content: prompt }],
     });
 
-    const text = message.content[0].type === "text" ? message.content[0].text : "";
+    const text = response.text;
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) throw new Error("No JSON in response");
 

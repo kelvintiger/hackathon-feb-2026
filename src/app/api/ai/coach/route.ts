@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { sendCoachMessage } from "@/lib/claude";
+import { sendCoachMessage } from "@/lib/ai/coach";
 
 export async function POST(req: NextRequest) {
   try {
@@ -35,24 +35,24 @@ ${(currentContent ?? "").substring(0, 2000)}
 
 Respond with specific, constructive feedback. Reference their actual text when possible. Keep responses under 200 words.`;
 
-    const response = await sendCoachMessage({ systemPrompt, userMessage: prompt });
+    const { text: responseText, model } = await sendCoachMessage({ systemPrompt, userMessage: prompt });
 
     // Log interaction
     const interaction = await db.aiInteraction.create({
       data: {
         sessionId,
         prompt,
-        response,
+        response: responseText,
         promptType: promptType ?? "custom",
         activeSection: activeSection ?? null,
-        model: "claude-sonnet-4-6",
+        model,
       },
     });
 
     return NextResponse.json({
       id: interaction.id,
-      response,
-      model: interaction.model,
+      response: responseText,
+      model,
       createdAt: interaction.createdAt.toISOString(),
     });
   } catch {
