@@ -70,7 +70,7 @@ export function AiCoachPanel({
   }
 
   return (
-    <div className="w-80 flex flex-col bg-white">
+    <div className="w-[24rem] flex flex-col bg-white">
       <div className="p-3 border-b border-slate-100 space-y-2">
         <p className="text-xs font-semibold text-slate-700 uppercase tracking-wider">AI Agent</p>
         <div className="grid grid-cols-2 gap-1.5">

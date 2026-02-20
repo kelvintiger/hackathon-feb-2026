@@ -53,7 +53,7 @@ function WorkspaceSkeleton() {
   return (
     <div className="h-full flex overflow-hidden animate-pulse">
       {/* Draft sidebar skeleton */}
-      <div className="w-52 border-r border-slate-200 p-4 space-y-3 flex-shrink-0 bg-white">
+      <div className="w-[380px] border-r border-slate-200 p-4 space-y-3 flex-shrink-0 bg-white">
         <div className="h-4 w-28 bg-slate-200 rounded" />
         <div className="space-y-2 mt-2">
           {[1, 2, 3].map((i) => (
@@ -70,7 +70,7 @@ function WorkspaceSkeleton() {
         <div className="h-full bg-slate-100 rounded-xl" />
       </div>
       {/* AI panel skeleton */}
-      <div className="w-72 border-l border-slate-200 p-4 space-y-3 flex-shrink-0">
+      <div className="w-[22rem] border-l border-slate-200 p-4 space-y-3 flex-shrink-0">
         <div className="h-4 w-24 bg-slate-200 rounded" />
         <div className="flex gap-2 flex-wrap mt-2">
           {[1, 2, 3, 4].map((i) => (

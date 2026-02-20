@@ -47,7 +47,7 @@ export function WorkspaceReferencePanel({
   const selectedDraft = drafts.find((draft) => draft.id === selectedDraftId) ?? null;
 
   return (
-    <div className="w-[360px] min-w-[320px] max-w-[420px] border-r border-slate-200 bg-white flex flex-col">
+    <div className="w-[400px] min-w-[360px] max-w-[460px] border-r border-slate-200 bg-white flex flex-col">
       <div className="border-b border-slate-100 px-4 py-3">
         <p className="text-xs font-semibold text-slate-700 uppercase tracking-wider">Specification</p>
         <p className="text-xs text-slate-400 mt-1">Keep this visible while you work</p>
