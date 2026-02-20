@@ -44,6 +44,108 @@ const CODING_PROMPTS = [
   { label: "Explain", promptType: "explain", prompt: "Explain what this code is doing and where it can fail." },
 ];
 
+type MarkdownSegment =
+  | { kind: "text"; content: string }
+  | { kind: "code"; language: string | null; content: string };
+
+function parseMarkdownBlocks(text: string): MarkdownSegment[] {
+  const pattern = /```([a-zA-Z0-9_-]+)?\n?([\s\S]*?)```/g;
+  const segments: MarkdownSegment[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      segments.push({ kind: "text", content: text.slice(lastIndex, match.index) });
+    }
+    segments.push({
+      kind: "code",
+      language: match[1] ?? null,
+      content: (match[2] ?? "").trimEnd(),
+    });
+    lastIndex = pattern.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    segments.push({ kind: "text", content: text.slice(lastIndex) });
+  }
+
+  return segments;
+}
+
+function renderInlineMarkdown(line: string): React.ReactNode[] {
+  const tokens: React.ReactNode[] = [];
+  const pattern = /(`[^`]+`|\*\*[^*]+\*\*)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = pattern.exec(line)) !== null) {
+    if (match.index > lastIndex) {
+      tokens.push(line.slice(lastIndex, match.index));
+    }
+
+    const token = match[0];
+    if (token.startsWith("`") && token.endsWith("`")) {
+      tokens.push(
+        <code key={`${match.index}-code`} className="rounded bg-slate-200/70 px-1 py-0.5 text-[11px] font-mono">
+          {token.slice(1, -1)}
+        </code>
+      );
+    } else if (token.startsWith("**") && token.endsWith("**")) {
+      tokens.push(
+        <strong key={`${match.index}-strong`} className="font-semibold text-slate-900">
+          {token.slice(2, -2)}
+        </strong>
+      );
+    } else {
+      tokens.push(token);
+    }
+
+    lastIndex = pattern.lastIndex;
+  }
+
+  if (lastIndex < line.length) {
+    tokens.push(line.slice(lastIndex));
+  }
+
+  return tokens;
+}
+
+function MessageMarkdown({ text }: { text: string }) {
+  const segments = parseMarkdownBlocks(text);
+
+  return (
+    <div className="space-y-2">
+      {segments.map((segment, index) => {
+        if (segment.kind === "code") {
+          return (
+            <div key={`code-${index}`} className="rounded-md border border-slate-200 bg-slate-900 text-slate-100 overflow-hidden">
+              {segment.language && (
+                <div className="px-2 py-1 text-[10px] uppercase tracking-wide text-slate-300 border-b border-slate-700 bg-slate-800">
+                  {segment.language}
+                </div>
+              )}
+              <pre className="p-2 text-[11px] leading-relaxed overflow-x-auto">
+                <code>{segment.content}</code>
+              </pre>
+            </div>
+          );
+        }
+
+        return (
+          <div key={`text-${index}`} className="space-y-1.5">
+            {segment.content.split("\n").map((line, lineIndex) => (
+              <p key={`line-${index}-${lineIndex}`} className="whitespace-pre-wrap break-words">
+                {line.length > 0 ? renderInlineMarkdown(line) : "\u00A0"}
+              </p>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function AiCoachPanel({
   messages,
   onSend,
@@ -94,7 +196,11 @@ export function AiCoachPanel({
         {messages.map((msg, i) => (
           <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
             <div className={`max-w-[95%] rounded-lg px-3 py-2 text-xs leading-relaxed ${msg.role === "user" ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-800"}`}>
-              <p>{msg.text}</p>
+              {msg.role === "ai" ? (
+                <MessageMarkdown text={msg.text} />
+              ) : (
+                <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+              )}
               {msg.proposal && (
                 <div className="mt-2 rounded border border-slate-200 bg-white p-2 space-y-2 text-slate-700">
                   <p className="font-medium text-xs">{msg.proposal.summary}</p>
