@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Role: "TESTER" | "LEARNER"
+// AssignmentType: "WRITING" | "CODING" | "DOC"
+// AiMode: "COACH" | "ASSIST" | "OPEN"
+// SessionStatus: "ACTIVE" | "SUBMITTED" | "IN_REVIEW" | "REVIEWED"
+// ScoreType: "OUTPUT" | "EFFORT"
+// Note: SQLite does not support enums; values are stored as plain strings.
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  role      String   // "TESTER" | "LEARNER"
+  createdAt DateTime @default(now())
+
+  assignments Assignment[]
+  sessions    Session[]
+  humanScores HumanScore[]
+  feedbacks   Feedback[]
+}
+
+model Assignment {
+  id           String   @id @default(cuid())
+  title        String
+  description  String
+  type         String   // "WRITING" | "CODING" | "DOC"
+  rubric       String   // JSON array of RubricDimension
+  constraints  String?
+  aiMode       String   @default("COACH") // "COACH" | "ASSIST" | "OPEN"
+  outputWeight Int      @default(60)
+  effortWeight Int      @default(40)
+  testerId     String
+  createdAt    DateTime @default(now())
+
+  tester   User      @relation(fields: [testerId], references: [id])
+  sessions Session[]
+}
+
+model Session {
+  id           String    @id @default(cuid())
+  assignmentId String
+  learnerId    String
+  status       String    @default("ACTIVE") // "ACTIVE" | "SUBMITTED" | "IN_REVIEW" | "REVIEWED"
+  reflection   String?
+  startedAt    DateTime  @default(now())
+  submittedAt  DateTime?
+
+  assignment      Assignment       @relation(fields: [assignmentId], references: [id])
+  learner         User             @relation(fields: [learnerId], references: [id])
+  drafts          Draft[]
+  aiInteractions  AiInteraction[]
+  suggestedScores SuggestedScore[]
+  humanScores     HumanScore[]
+  feedback        Feedback?
+}
+
+model Draft {
+  id         String   @id @default(cuid())
+  sessionId  String
+  version    Int
+  content    String
+  sections   String?  // JSON
+  isAutoSave Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id])
+
+  @@index([sessionId, version])
+}
+
+model AiInteraction {
+  id            String   @id @default(cuid())
+  sessionId     String
+  prompt        String
+  response      String
+  promptType    String?
+  activeSection String?
+  model         String   @default("claude-sonnet-4-6")
+  createdAt     DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id])
+
+  @@index([sessionId, createdAt])
+}
+
+model SuggestedScore {
+  id         String   @id @default(cuid())
+  sessionId  String
+  type       String   // "OUTPUT" | "EFFORT"
+  dimensions String   // JSON
+  totalScore Float
+  receipts   String   @default("{}")
+  confidence Float?
+  createdAt  DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id])
+
+  @@index([sessionId])
+}
+
+model HumanScore {
+  id             String   @id @default(cuid())
+  sessionId      String
+  reviewerId     String
+  type           String   // "OUTPUT" | "EFFORT"
+  dimensions     String   // JSON
+  totalScore     Float
+  overrideReason String?
+  createdAt      DateTime @default(now())
+
+  session  Session @relation(fields: [sessionId], references: [id])
+  reviewer User    @relation(fields: [reviewerId], references: [id])
+
+  @@index([sessionId])
+}
+
+model Feedback {
+  id                  String   @id @default(cuid())
+  sessionId           String   @unique
+  reviewerId          String
+  strengths           String   // JSON array of strings
+  improvements        String   // JSON array of strings
+  drillRecommendation String?
+  createdAt           DateTime @default(now())
+
+  session  Session @relation(fields: [sessionId], references: [id])
+  reviewer User    @relation(fields: [reviewerId], references: [id])
+}

@@ -1,0 +1,169 @@
+// ---- Enums (mirror Prisma) ----
+export type Role = "TESTER" | "LEARNER";
+export type AssignmentType = "WRITING" | "CODING" | "DOC";
+export type AiMode = "COACH" | "ASSIST" | "OPEN";
+export type SessionStatus = "ACTIVE" | "SUBMITTED" | "IN_REVIEW" | "REVIEWED";
+export type ScoreType = "OUTPUT" | "EFFORT";
+
+// ---- Rubric ----
+export interface RubricDimension {
+  dimension: string;
+  description: string;
+  maxPoints: number;
+}
+
+// ---- API Response Types ----
+export interface UserSummary {
+  id: string;
+  name: string;
+  role: Role;
+}
+
+export interface AssignmentSummary {
+  id: string;
+  title: string;
+  type: AssignmentType;
+  aiMode: AiMode;
+  outputWeight: number;
+  effortWeight: number;
+  tester: UserSummary;
+  sessionCount: number;
+  createdAt: string;
+}
+
+export interface AssignmentDetail extends AssignmentSummary {
+  description: string;
+  rubric: RubricDimension[];
+  constraints: string | null;
+  aiMode: AiMode;
+  outputWeight: number;
+  effortWeight: number;
+}
+
+export interface DraftSummary {
+  id: string;
+  version: number;
+  content: string;
+  isAutoSave: boolean;
+  createdAt: string;
+}
+
+export interface AiInteractionSummary {
+  id: string;
+  prompt: string;
+  response: string;
+  promptType: string | null;
+  activeSection: string | null;
+  model: string;
+  createdAt: string;
+}
+
+export interface ScoreDimension {
+  dimension: string;
+  score: number;
+  maxScore: number;
+  rationale: string;
+  excerpts?: string[];
+}
+
+export interface HumanScoreDimension {
+  dimension: string;
+  suggestedScore: number;
+  finalScore: number;
+  reason: string;
+}
+
+export interface RubricDelta {
+  dimension: string;
+  draft0Score: number;
+  finalScore: number;
+  delta: number;
+}
+
+export interface DiffSummary {
+  totalCheckpoints: number;
+  meaningfulRevisions: number;
+  linesAdded: number;
+  linesRemoved: number;
+}
+
+export interface PromptTraceSummary {
+  totalPrompts: number;
+  promptTypes: Record<string, number>;
+  learningOriented: number;
+  directAnswer: number;
+}
+
+export interface ReceiptsData {
+  rubricDeltas: RubricDelta[];
+  diffSummary: DiffSummary;
+  promptTraceSummary: PromptTraceSummary;
+  reflectionExcerpt: string;
+}
+
+export interface SuggestedScoreResponse {
+  id: string;
+  type: ScoreType;
+  dimensions: ScoreDimension[];
+  totalScore: number;
+  confidence: number | null;
+  receipts?: ReceiptsData;
+}
+
+export interface ReviewQueueItem {
+  sessionId: string;
+  learner: UserSummary;
+  assignment: { id: string; title: string; type: AssignmentType };
+  status: SessionStatus;
+  suggestedOutputScore: number | null;
+  suggestedEffortScore: number | null;
+  confidence: number | null;
+  submittedAt: string;
+}
+
+export interface ReviewData {
+  session: {
+    id: string;
+    status: SessionStatus;
+    reflection: string | null;
+    startedAt: string;
+    submittedAt: string | null;
+  };
+  assignment: AssignmentDetail;
+  learner: UserSummary;
+  finalDraft: DraftSummary | null;
+  allDrafts: DraftSummary[];
+  aiInteractions: AiInteractionSummary[];
+  suggestedScores: {
+    output: SuggestedScoreResponse | null;
+    effort: SuggestedScoreResponse | null;
+  };
+  humanScores: {
+    output: { dimensions: HumanScoreDimension[]; totalScore: number } | null;
+    effort: { dimensions: HumanScoreDimension[]; totalScore: number } | null;
+  };
+  receipts: ReceiptsData | null;
+  feedback: {
+    strengths: string[];
+    improvements: string[];
+    drillRecommendation: string | null;
+  } | null;
+}
+
+export interface DashboardData {
+  skillMap: { dimension: string; score: number; maxScore: number; trend: "up" | "down" | "stable" }[];
+  focusAreas: { dimension: string; score: number; maxScore: number; action: string; excerpt: string }[];
+  drills: { id: string; title: string; prompt: string }[];
+  highlightReel: {
+    mostImproved: { dimension: string; delta: number } | null;
+    bestRevision: { fromDraft: number; toDraft: number; excerpt: string } | null;
+    mostHelpfulPromptType: string | null;
+  };
+}
+
+export interface PercentileData {
+  overall: { percentile: number; totalLearners: number };
+  output: { percentile: number; totalLearners: number };
+  effort: { percentile: number; totalLearners: number };
+  distribution: { bins: number[]; counts: number[]; learnerBin: number };
+}
