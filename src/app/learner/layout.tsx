@@ -13,7 +13,12 @@ export default function LearnerLayout({ children }: { children: React.ReactNode 
     <div className="h-screen flex flex-col">
       <Header title="Learner" />
       <div className="flex flex-1 overflow-hidden">
-        <Sidebar links={LEARNER_LINKS} />
+        <Sidebar
+          links={LEARNER_LINKS}
+          collapsible
+          defaultCollapsed
+          storageKey="learner-sidebar-collapsed"
+        />
         <main className="flex-1 overflow-auto bg-slate-50">{children}</main>
       </div>
     </div>
