@@ -20,8 +20,7 @@ interface Message {
 
 interface AiCoachPanelProps {
   messages: Message[];
-  onAsk: (text: string, type: string) => void;
-  onRequestEdit: (instruction: string, target: "selection" | "draft") => void;
+  onSend: (text: string, type: string) => void;
   onApply: (interactionId: string, proposalId: string) => void;
   onReject: (interactionId: string, proposalId: string) => void;
   loading: boolean;
@@ -46,8 +45,7 @@ const CODING_PROMPTS = [
 
 export function AiCoachPanel({
   messages,
-  onAsk,
-  onRequestEdit,
+  onSend,
   onApply,
   onReject,
   loading,
@@ -63,21 +61,10 @@ export function AiCoachPanel({
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  function handleAsk() {
+  function handleSend() {
     if (!input.trim() || loading) return;
-    onAsk(input, "custom");
+    onSend(input, "custom");
     setInput("");
-  }
-
-  function handleEdit(target: "selection" | "draft") {
-    if (loading) return;
-    const instruction = input.trim()
-      ? input.trim()
-      : target === "selection"
-        ? "Improve this selected part for clarity and rubric alignment."
-        : "Improve my draft for clarity and rubric alignment.";
-    onRequestEdit(instruction, target);
-    if (input.trim()) setInput("");
   }
 
   return (
@@ -88,7 +75,7 @@ export function AiCoachPanel({
           {guidedPrompts.map((gp) => (
             <button
               key={gp.promptType}
-              onClick={() => onAsk(gp.prompt, gp.promptType)}
+              onClick={() => onSend(gp.prompt, gp.promptType)}
               disabled={loading}
               className="text-xs bg-slate-100 hover:bg-blue-100 hover:text-blue-700 text-slate-600 rounded-lg px-2 py-1.5 transition-colors font-medium disabled:opacity-50"
             >
@@ -155,25 +142,17 @@ export function AiCoachPanel({
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
-              handleAsk();
+              handleSend();
             }
           }}
-          placeholder="Ask or describe an edit..."
+          placeholder="Ask anything or request an edit..."
           className="text-xs h-8"
         />
-        <div className="grid grid-cols-3 gap-2">
-          <Button onClick={handleAsk} disabled={loading || !input.trim()} size="sm" className="h-7 text-[10px] bg-blue-600 hover:bg-blue-700">
-            Ask
-          </Button>
-          <Button onClick={() => handleEdit("selection")} disabled={loading || !hasSelection} size="sm" variant="outline" className="h-7 text-[10px]">
-            Edit Selection
-          </Button>
-          <Button onClick={() => handleEdit("draft")} disabled={loading} size="sm" variant="outline" className="h-7 text-[10px]">
-            Edit Draft
-          </Button>
-        </div>
+        <Button onClick={handleSend} disabled={loading || !input.trim()} size="sm" className="h-7 w-full text-[10px] bg-blue-600 hover:bg-blue-700">
+          Send
+        </Button>
         <p className="text-xs text-slate-400 text-center">
-          {aiMode} mode · {hasSelection ? "Selection ready" : "No selection"}
+          {aiMode} mode · {hasSelection ? "Edit target: selection" : "Edit target: full draft"}
         </p>
       </div>
     </div>

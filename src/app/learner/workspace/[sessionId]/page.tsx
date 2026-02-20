@@ -163,8 +163,21 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
     return () => window.removeEventListener("beforeunload", handler);
   }, [content, saveDraft]);
 
-  async function sendAiMessage(promptText: string, promptType = "custom", intent: "ask" | "edit" = "ask") {
+  function inferIntent(promptText: string, promptType: string): "ask" | "edit" {
+    if (promptType !== "custom") return "ask";
+    const lower = promptText.toLowerCase();
+    if (lower.startsWith("/edit") || lower.startsWith("/fix")) return "edit";
+    if (/\b(edit|rewrite|refactor|fix|change|update|polish|clean up)\b/.test(lower)) return "edit";
+    return "ask";
+  }
+
+  async function sendAiMessage(promptText: string, promptType = "custom") {
     if (!promptText.trim() || !session) return;
+    const intent = inferIntent(promptText, promptType);
+    const resolvedPromptType = intent === "edit"
+      ? (selectedText.trim().length > 0 ? "edit_selection" : "edit_draft")
+      : promptType;
+
     setAiMessages((m) => [...m, { role: "user", text: promptText, type: promptType }]);
     setAiLoading(true);
     const userId = session.learner.id;
@@ -175,7 +188,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
         body: JSON.stringify({
           sessionId: session.id,
           prompt: promptText,
-          promptType,
+          promptType: resolvedPromptType,
           intent,
           language,
           currentContent: content,
@@ -290,8 +303,7 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
         <ErrorBoundary>
           <AiCoachPanel
             messages={aiMessages}
-            onAsk={(text, type) => sendAiMessage(text, type, "ask")}
-            onRequestEdit={(instruction, target) => sendAiMessage(instruction, target === "selection" ? "edit_selection" : "edit_draft", "edit")}
+            onSend={sendAiMessage}
             onApply={handleApply}
             onReject={handleReject}
             loading={aiLoading}

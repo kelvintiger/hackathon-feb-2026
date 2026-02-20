@@ -30,6 +30,16 @@ function getTypeInstruction(assignmentType: string): string {
   }
 }
 
+function inferRequestIntent(intent: unknown, promptType: string | undefined, prompt: string): "ask" | "edit" {
+  if (intent === "edit") return "edit";
+  if (intent === "ask") return "ask";
+  if (promptType === "edit_selection" || promptType === "edit_draft") return "edit";
+  const lower = prompt.toLowerCase();
+  if (lower.startsWith("/edit") || lower.startsWith("/fix")) return "edit";
+  if (/\b(edit|rewrite|refactor|fix|change|update|polish|clean up)\b/.test(lower)) return "edit";
+  return "ask";
+}
+
 export async function POST(req: NextRequest) {
   const userId = req.headers.get("x-user-id");
   if (!userId) return NextResponse.json({ error: "x-user-id header required" }, { status: 400 });
@@ -62,7 +72,7 @@ export async function POST(req: NextRequest) {
     const rubricList = rubric.map((r: { dimension: string; maxPoints: number }) => `- ${r.dimension} (${r.maxPoints} pts)`).join("\n");
     const modeInstruction = getModeInstruction(session.assignment.aiMode);
     const typeInstruction = getTypeInstruction(session.assignment.type);
-    const requestIntent = intent === "edit" ? "edit" : "ask";
+    const requestIntent = inferRequestIntent(intent, promptType, prompt);
 
     const activeSnippet = activeSection ? `\nThe student has selected this section for discussion:\n---\n${activeSection.substring(0, 500)}\n---\n` : "";
 
