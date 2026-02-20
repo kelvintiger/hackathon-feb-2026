@@ -234,6 +234,7 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
                 language={reviewArtifactLanguage}
                 height={`${artifactEditorHeight}px`}
                 nonInteractive
+                showLineNumbers={data.assignment.type === "CODING"}
               />
             </div>
             {blindMode && data.session.reflection && (

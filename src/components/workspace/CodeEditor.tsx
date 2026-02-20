@@ -20,6 +20,7 @@ interface CodeEditorProps {
   language?: string;
   height?: string | number;
   nonInteractive?: boolean;
+  showLineNumbers?: boolean;
 }
 
 export function CodeEditor({
@@ -30,6 +31,7 @@ export function CodeEditor({
   language = "javascript",
   height = "100%",
   nonInteractive = false,
+  showLineNumbers = true,
 }: CodeEditorProps) {
   const editor = (
     <MonacoEditor
@@ -51,7 +53,7 @@ export function CodeEditor({
         domReadOnly: readOnly,
         minimap: { enabled: false },
         fontSize: 13,
-        lineNumbers: "on",
+        lineNumbers: showLineNumbers ? "on" : "off",
         wordWrap: "on",
         scrollBeyondLastLine: false,
         automaticLayout: true,
