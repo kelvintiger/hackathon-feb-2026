@@ -115,17 +115,17 @@ function MessageMarkdown({ text }: { text: string }) {
   const segments = parseMarkdownBlocks(text);
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-1">
       {segments.map((segment, index) => {
         if (segment.kind === "code") {
           return (
-            <div key={`code-${index}`} className="rounded-md border border-slate-200 bg-slate-900 text-slate-100 overflow-hidden">
+            <div key={`code-${index}`} className="rounded-md border border-slate-200 bg-slate-50 text-slate-900 overflow-hidden">
               {segment.language && (
-                <div className="px-2 py-1 text-[10px] uppercase tracking-wide text-slate-300 border-b border-slate-700 bg-slate-800">
+                <div className="px-2 py-0.5 text-[10px] uppercase tracking-wide text-slate-500 border-b border-slate-200 bg-white">
                   {segment.language}
                 </div>
               )}
-              <pre className="p-2 text-[11px] leading-relaxed overflow-x-auto">
+              <pre className="px-2 py-1.5 text-[11px] leading-snug overflow-x-auto">
                 <code>{segment.content}</code>
               </pre>
             </div>
@@ -133,9 +133,9 @@ function MessageMarkdown({ text }: { text: string }) {
         }
 
         return (
-          <div key={`text-${index}`} className="space-y-1.5">
+          <div key={`text-${index}`} className="space-y-1">
             {segment.content.split("\n").map((line, lineIndex) => (
-              <p key={`line-${index}-${lineIndex}`} className="whitespace-pre-wrap break-words">
+              <p key={`line-${index}-${lineIndex}`} className="whitespace-pre-wrap break-words leading-snug">
                 {line.length > 0 ? renderInlineMarkdown(line) : "\u00A0"}
               </p>
             ))}
