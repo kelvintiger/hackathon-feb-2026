@@ -6,7 +6,6 @@ import { CheckCircle } from "lucide-react";
 import type { DraftSummary, RubricDimension } from "@/types";
 import { EditorSection } from "@/components/workspace/EditorSection";
 import { AiCoachPanel } from "@/components/workspace/AiCoachPanel";
-import { SubmitDialog } from "@/components/workspace/SubmitDialog";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { WorkspaceReferencePanel } from "@/components/workspace/WorkspaceReferencePanel";
 
@@ -95,7 +94,6 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
   const [aiMessages, setAiMessages] = useState<ChatMessage[]>([]);
   const [aiLoading, setAiLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [showSubmit, setShowSubmit] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [selectedDraft, setSelectedDraft] = useState<DraftSummary | null>(null);
   const [draftsOpen, setDraftsOpen] = useState(false);
@@ -294,17 +292,25 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
     );
   }
 
-  async function handleSubmit(reflection: string) {
+  async function handleSubmit() {
     if (!session) return;
+    if (submitting) return;
     setSubmitting(true);
-    await saveDraft(false);
-    const userId = session.learner.id;
-    await fetch(`/api/sessions/${session.id}/submit`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-user-id": userId },
-      body: JSON.stringify({ reflection }),
-    });
-    router.push("/learner/submissions");
+    try {
+      await saveDraft(false);
+      const userId = session.learner.id;
+      const res = await fetch(`/api/sessions/${session.id}/submit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-user-id": userId },
+        body: JSON.stringify({ reflection: null }),
+      });
+      if (!res.ok) throw new Error("Submit failed");
+      router.push("/learner/submissions");
+    } catch {
+      setAiError("Submission failed. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (loading) return <WorkspaceSkeleton />;
@@ -357,8 +363,8 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
               setSelectedDraft(null);
               saveDraft(false);
             }}
-            onSubmit={() => setShowSubmit(true)}
-            saving={saving}
+            onSubmit={handleSubmit}
+            saving={saving || submitting}
             saveError={saveError}
           />
         </ErrorBoundary>
@@ -388,7 +394,6 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
             selectedText={selectedText}
           />
         </ErrorBoundary>
-        <SubmitDialog open={showSubmit} onClose={() => setShowSubmit(false)} onSubmit={handleSubmit} submitting={submitting} />
       </div>
     </div>
   );

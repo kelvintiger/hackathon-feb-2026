@@ -70,7 +70,7 @@ export function FeedbackForm({
         ))}
       </div>
 
-      <div className="space-y-1.5">
+      {/* <div className="space-y-1.5">
         <Label className="text-xs text-slate-500">Recommended Drill</Label>
         <Select value={drillRec} onValueChange={onDrillRecChange}>
           <SelectTrigger className="h-8 text-xs">
@@ -84,7 +84,7 @@ export function FeedbackForm({
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </div> */}
     </div>
   );
 }
