@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import RubricGridEditor from "@/components/scoring/RubricGridEditor";
 
 const RUBRIC_TEMPLATES: Record<string, RubricDimension[]> = {
   WRITING: [
@@ -57,11 +58,24 @@ export default function NewAssignmentPage() {
     effortWeight: 40,
   });
   const [rubric, setRubric] = useState<RubricDimension[]>(RUBRIC_TEMPLATES.WRITING);
+  const [rubricEdited, setRubricEdited] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  function handleRubricChange(next: RubricDimension[]) {
+    setRubric(next);
+    setRubricEdited(true);
+  }
+
   function handleTypeChange(type: "WRITING" | "CODING" | "DOC") {
+    if (
+      rubricEdited &&
+      !confirm("Changing the assignment type will reset the rubric. Continue?")
+    ) {
+      return;
+    }
     setForm((f) => ({ ...f, type }));
     setRubric(RUBRIC_TEMPLATES[type]);
+    setRubricEdited(false);
   }
 
   function handleWeightChange(field: "outputWeight" | "effortWeight", value: number) {
@@ -75,6 +89,11 @@ export default function NewAssignmentPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const emptyDimension = rubric.find((r) => !r.dimension.trim());
+    if (emptyDimension) {
+      alert("All rubric criteria must have a name.");
+      return;
+    }
     setSaving(true);
     const userId = localStorage.getItem("userId") ?? "tester-1";
     try {
@@ -164,24 +183,7 @@ export default function NewAssignmentPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Rubric</CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              {rubric.map((r, i) => (
-                <div key={i} className="flex items-center gap-3 px-5 py-3 border-b border-slate-100 last:border-0">
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-slate-900">{r.dimension}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{r.description}</p>
-                  </div>
-                  <span className="text-sm font-medium text-slate-600 bg-slate-100 px-2 py-1 rounded shrink-0">
-                    {r.maxPoints} pts
-                  </span>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+          <RubricGridEditor rubric={rubric} onChange={handleRubricChange} />
         </div>
 
         <div className="space-y-5 lg:sticky lg:top-6">
