@@ -137,9 +137,6 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
         throw new Error(completion?.error ?? "Failed to complete review.");
       }
 
-      if (completion?.status === "IN_REVIEW") {
-        alert("Review submitted. This case was flagged for second review.");
-      }
       router.push("/tester/review");
     } catch (e) {
       const message = e instanceof Error ? e.message : "Failed to complete review.";
