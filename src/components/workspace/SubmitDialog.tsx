@@ -35,7 +35,7 @@ export function SubmitDialog({ open, onClose, onSubmit, submitting }: SubmitDial
             placeholder="I learned that my thesis needed to be more specific..."
             className="resize-none"
           />
-          <div className="bg-amber-50 rounded-lg p-3 text-xs text-amber-700">
+          <div className="bg-amber-50 rounded-lg p-3 text-sm text-amber-700 font-medium">
             ⚠ This action is final. Your last saved checkpoint will be your submission.
           </div>
         </div>

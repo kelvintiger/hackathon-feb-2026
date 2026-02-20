@@ -49,7 +49,7 @@ export function WorkspaceReferencePanel({
   return (
     <div className="w-[400px] min-w-[360px] max-w-[460px] border-r border-slate-200 bg-white flex flex-col">
       <div className="border-b border-slate-100 px-4 py-3">
-        <p className="text-xs font-semibold text-slate-700 uppercase tracking-wider">Specification</p>
+        <p className="text-sm font-semibold text-slate-700 uppercase tracking-wider">Specification</p>
         <p className="text-xs text-slate-400 mt-1">Keep this visible while you work</p>
       </div>
 
@@ -69,7 +69,7 @@ export function WorkspaceReferencePanel({
             className="w-full px-3 py-2.5 text-left flex items-center justify-between hover:bg-slate-50 transition-colors"
           >
             <div>
-              <p className="text-xs font-semibold text-slate-700 uppercase tracking-wider">Draft Checkpoints</p>
+              <p className="text-sm font-semibold text-slate-700 uppercase tracking-wider">Draft Checkpoints</p>
               <p className="text-xs text-slate-400 mt-0.5">{drafts.length} total</p>
             </div>
             {draftsOpen ? (
@@ -85,14 +85,14 @@ export function WorkspaceReferencePanel({
                 <button
                   key={draft.id}
                   onClick={() => onSelectDraft(draft.id === selectedDraftId ? null : draft)}
-                  className={`w-full text-left px-2 py-2 rounded-md text-xs transition-colors ${
+                  className={`w-full text-left px-2 py-2 rounded-md text-sm transition-colors ${
                     draft.id === selectedDraftId
                       ? "bg-blue-100 text-blue-700"
                       : "hover:bg-slate-50 text-slate-600"
                   }`}
                 >
                   <div className="font-medium">{getDraftLabel(draft)}</div>
-                  <div className="text-slate-400">{formatShortTime(draft.createdAt)}</div>
+                  <div className="text-xs text-slate-400 mt-0.5">{formatShortTime(draft.createdAt)}</div>
                 </button>
               ))}
             </div>
@@ -100,10 +100,10 @@ export function WorkspaceReferencePanel({
         </div>
 
         <details className="mt-3 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2">
-          <summary className="cursor-pointer text-[11px] font-medium text-slate-600 list-none">
+          <summary className="cursor-pointer text-xs font-semibold text-slate-600 list-none">
             Data Usage (Fairness)
           </summary>
-          <div className="mt-2 space-y-1.5 text-[11px] text-slate-500">
+          <div className="mt-2 space-y-1.5 text-xs text-slate-500">
             <p>
               <span className="font-semibold text-slate-600">Tracked:</span> drafts, in-workspace AI prompts/responses, submission, optional reflection.
             </p>
@@ -119,19 +119,19 @@ export function WorkspaceReferencePanel({
 
       <div className="border-t border-slate-100 px-4 py-3 space-y-2">
         {selectedDraft && (
-          <p className="text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-md px-2 py-1.5">
+          <p className="text-sm text-amber-700 bg-amber-50 border border-amber-100 rounded-md px-2 py-1.5">
             Viewing {getDraftLabel(selectedDraft)} in read-only mode.
           </p>
         )}
         {saveError && (
-          <p className="text-xs text-red-700 bg-red-50 border border-red-100 rounded-md px-2 py-1.5">
+          <p className="text-sm text-red-700 bg-red-50 border border-red-100 rounded-md px-2 py-1.5">
             Save failed. Try again.
           </p>
         )}
-        <Button onClick={onSave} disabled={saving} size="sm" className="w-full bg-slate-900 hover:bg-slate-700 text-xs">
+        <Button onClick={onSave} disabled={saving} size="sm" className="w-full bg-slate-900 hover:bg-slate-700 text-sm">
           {saving ? "Saving..." : "Save Checkpoint"}
         </Button>
-        <Button onClick={onSubmit} size="sm" className="w-full bg-blue-600 hover:bg-blue-700 text-xs">
+        <Button onClick={onSubmit} size="sm" className="w-full bg-blue-600 hover:bg-blue-700 text-sm">
           Submit Final
         </Button>
       </div>

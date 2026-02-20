@@ -335,16 +335,16 @@ export default function WorkspacePage({ params }: { params: { sessionId: string 
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Title bar */}
-      <div className="h-10 border-b border-slate-200 bg-white flex items-center px-4 gap-3 flex-shrink-0">
-        <span className="text-sm font-semibold text-slate-900 truncate">{session.assignment.title}</span>
-        <span className="text-slate-300 text-xs">·</span>
-        <span className="text-xs text-slate-500 uppercase tracking-wider">{session.assignment.type}</span>
-        <span className="text-slate-300 text-xs">·</span>
-        <span className="text-xs text-slate-500">{session.assignment.rubric.length} rubric dimensions</span>
+      <div className="h-11 border-b border-slate-200 bg-white flex items-center px-4 gap-3 flex-shrink-0">
+        <span className="text-base font-semibold text-slate-900 truncate">{session.assignment.title}</span>
+        <span className="text-slate-300">·</span>
+        <span className="text-sm text-slate-500 uppercase tracking-wider font-medium">{session.assignment.type}</span>
+        <span className="text-slate-300">·</span>
+        <span className="text-sm text-slate-500">{session.assignment.rubric.length} rubric dimensions</span>
         {selectedDraft && (
           <>
-            <span className="text-slate-300 text-xs">·</span>
-            <span className="text-xs text-amber-700">Viewing Draft {selectedDraft.version}</span>
+            <span className="text-slate-300">·</span>
+            <span className="text-sm text-amber-700 font-medium">Viewing Draft {selectedDraft.version}</span>
           </>
         )}
       </div>

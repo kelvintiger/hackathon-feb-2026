@@ -71,7 +71,7 @@ export function AssignmentReference({
                   {dimension.maxPoints} pts
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-1">{dimension.description}</p>
+              <p className="text-sm text-slate-500 mt-1">{dimension.description}</p>
             </div>
           ))}
         </CardContent>

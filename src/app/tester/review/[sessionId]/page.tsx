@@ -225,7 +225,7 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
 
           {/* Final draft */}
           <section>
-            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Final Draft</h3>
+            <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">Final Draft</h3>
             <div className="pt-3 bg-white rounded-xl border border-slate-200 overflow-hidden">
               <CodeEditor
                 code={finalArtifact}
@@ -253,7 +253,7 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
 
           {/* Prompt Trace */}
           <section>
-            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Prompt Trace</h3>
+            <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">Prompt Trace</h3>
             <div className="bg-white border border-slate-200 rounded-xl p-4">
               <ErrorBoundary>
                 <PromptTraceTimeline
@@ -266,7 +266,7 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
 
           {/* Rubric Scoring */}
           <section>
-            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Rubric Scoring</h3>
+            <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">Rubric Scoring</h3>
             <div className="space-y-3">
               <ErrorBoundary>
                 {data.assignment.rubric.map((dim, i) => {
@@ -290,7 +290,7 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
           {/* Effort Scoring */}
           {effortScores.length > 0 && (
             <section>
-              <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Effort Scoring</h3>
+              <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">Effort Scoring</h3>
               <div className="space-y-3">
                 <ErrorBoundary>
                   {effortScores.map((dim, i) => {
@@ -329,15 +329,15 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
           {/* Revision summary */}
           {receipts?.diffSummary && (
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
-              <p className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-2">Revision Summary</p>
+              <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Revision Summary</p>
               <div className="grid grid-cols-2 gap-2 text-center">
                 <div>
-                  <div className="text-xl font-bold text-slate-900">{receipts.diffSummary.totalCheckpoints}</div>
-                  <div className="text-[10px] text-slate-500">checkpoints</div>
+                  <div className="text-2xl font-bold text-slate-900">{receipts.diffSummary.totalCheckpoints}</div>
+                  <div className="text-xs text-slate-500 mt-0.5">checkpoints</div>
                 </div>
                 <div>
-                  <div className="text-xl font-bold text-green-600">{receipts.diffSummary.meaningfulRevisions}</div>
-                  <div className="text-[10px] text-slate-500">meaningful</div>
+                  <div className="text-2xl font-bold text-green-600">{receipts.diffSummary.meaningfulRevisions}</div>
+                  <div className="text-xs text-slate-500 mt-0.5">meaningful</div>
                 </div>
               </div>
             </div>
@@ -345,18 +345,18 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
 
           {/* Score */}
           <div className="bg-blue-600 text-white rounded-xl p-4 text-center">
-            <p className="text-[11px] font-semibold uppercase tracking-wider opacity-80 mb-1">Output Score</p>
-            <div className="text-3xl font-bold">{outputPct}%</div>
-            <div className="text-xs opacity-70 mt-1">
+            <p className="text-xs font-semibold uppercase tracking-wider opacity-80 mb-1">Output Score</p>
+            <div className="text-4xl font-bold">{outputPct}%</div>
+            <div className="text-sm opacity-70 mt-1">
               {outputTotal}/{outputMax}
             </div>
           </div>
 
           {effortScores.length > 0 && (
             <div className="bg-purple-600 text-white rounded-xl p-4 text-center">
-              <p className="text-[11px] font-semibold uppercase tracking-wider opacity-80 mb-1">Effort Score</p>
-              <div className="text-3xl font-bold">{effortPct}%</div>
-              <div className="text-xs opacity-70 mt-1">
+              <p className="text-xs font-semibold uppercase tracking-wider opacity-80 mb-1">Effort Score</p>
+              <div className="text-4xl font-bold">{effortPct}%</div>
+              <div className="text-sm opacity-70 mt-1">
                 {effortTotal}/{effortMax}
               </div>
             </div>
@@ -364,11 +364,11 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
 
           {/* Output override reason */}
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
+            <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">
               Output Override Reason
             </label>
             <textarea
-              className="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400 resize-none"
+              className="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400 resize-none"
               rows={2}
               placeholder="Explain any output score override…"
               value={outputOverride}
@@ -379,11 +379,11 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
           {/* Effort override reason */}
           {effortScores.length > 0 && (
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">
                 Effort Override Reason
               </label>
               <textarea
-                className="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400 resize-none"
+                className="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400 resize-none"
                 rows={2}
                 placeholder="Explain any effort score override…"
                 value={effortOverride}

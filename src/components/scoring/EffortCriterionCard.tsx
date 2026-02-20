@@ -29,21 +29,21 @@ export function EffortCriterionCard({ dimension, maxScore, analysis, value, onCh
       {/* Level guide */}
       <div className="flex gap-1.5">
         {EFFORT_LEVEL_GUIDE.map((g) => (
-          <div key={g.range} className={`flex-1 rounded-lg px-2 py-1.5 ${g.color}`}>
-            <div className="text-[11px] font-bold">{g.range} — {g.label}</div>
-            <div className="text-[10px] leading-tight mt-0.5 opacity-80">{g.description}</div>
+          <div key={g.range} className={`flex-1 rounded-lg px-2 py-2 ${g.color}`}>
+            <div className="text-xs font-bold">{g.range} — {g.label}</div>
+            <div className="text-xs leading-tight mt-0.5 opacity-80">{g.description}</div>
           </div>
         ))}
       </div>
 
       {analysis && (
         <div className="bg-slate-50 border border-slate-100 rounded-lg px-3 py-2 space-y-1.5">
-          <p className="text-[11px] font-medium text-slate-600 uppercase tracking-wider">AI Analysis</p>
-          <p className="text-xs text-slate-700">{analysis.rationale}</p>
+          <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">AI Analysis</p>
+          <p className="text-sm text-slate-700">{analysis.rationale}</p>
           {analysis.evidence.length > 0 && (
             <ul className="space-y-0.5">
               {analysis.evidence.map((ev, i) => (
-                <li key={i} className="text-[11px] text-slate-500 flex gap-1.5">
+                <li key={i} className="text-xs text-slate-500 flex gap-1.5">
                   <span className="text-slate-400 flex-shrink-0">•</span>
                   <span>{ev}</span>
                 </li>
@@ -53,7 +53,7 @@ export function EffortCriterionCard({ dimension, maxScore, analysis, value, onCh
           {isDomainKnowledge && (analysis as DomainKnowledgeAnalysis).conceptsDemonstrated?.length > 0 && (
             <div className="flex flex-wrap gap-1 pt-1">
               {(analysis as DomainKnowledgeAnalysis).conceptsDemonstrated.map((c, i) => (
-                <span key={i} className="text-[10px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded">{c}</span>
+                <span key={i} className="text-xs bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-medium">{c}</span>
               ))}
             </div>
           )}

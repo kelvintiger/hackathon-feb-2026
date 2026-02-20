@@ -29,19 +29,19 @@ export function PercentileCard({ percentiles }: PercentileCardProps) {
         <div className="grid grid-cols-3 gap-3 mb-4">
           {STATS.map(({ key, label }) => (
             <div key={key} className="text-center bg-slate-50 rounded-lg p-3">
-              <div className="text-2xl font-bold text-blue-600">
+              <div className="text-3xl font-bold text-blue-600">
                 {percentiles[key].percentile}
-                <span className="text-sm text-slate-400">th</span>
+                <span className="text-base text-slate-400">th</span>
               </div>
-              <div className="text-xs text-slate-500 mt-0.5">{label}</div>
+              <div className="text-sm text-slate-600 mt-0.5 font-medium">{label}</div>
             </div>
           ))}
         </div>
 
-        <p className="text-xs text-slate-400 mb-2">Cohort distribution</p>
-        <ResponsiveContainer width="100%" height={80}>
+        <p className="text-sm text-slate-500 mb-2 font-medium">Cohort distribution</p>
+        <ResponsiveContainer width="100%" height={90}>
           <BarChart data={chartData} barCategoryGap="10%">
-            <XAxis dataKey="bin" tick={{ fontSize: 9, fill: "#94a3b8" }} />
+            <XAxis dataKey="bin" tick={{ fontSize: 11, fill: "#64748b" }} />
             <Bar dataKey="count" radius={[2, 2, 0, 0]}>
               {chartData.map((entry, i) => (
                 <Cell
@@ -52,7 +52,7 @@ export function PercentileCard({ percentiles }: PercentileCardProps) {
             </Bar>
           </BarChart>
         </ResponsiveContainer>
-        <p className="text-xs text-center text-slate-400 mt-1">
+        <p className="text-sm text-center text-slate-500 mt-1">
           Blue bar = you · {percentiles.overall.totalLearners} learners in cohort
         </p>
       </CardContent>

@@ -34,10 +34,10 @@ export function FeedbackForm({
 }: FeedbackFormProps) {
   return (
     <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-4">
-      <p className="text-xs font-semibold text-slate-700 uppercase tracking-wider">Feedback</p>
+      <p className="text-sm font-semibold text-slate-700 uppercase tracking-wider">Feedback</p>
 
-      <div className="space-y-1.5">
-        <Label className="text-xs text-slate-500">Strengths</Label>
+      <div className="space-y-2">
+        <Label className="text-sm text-slate-600 font-medium">Strengths</Label>
         {strengths.map((s, i) => (
           <Input
             key={i}
@@ -48,13 +48,13 @@ export function FeedbackForm({
               onStrengthsChange(arr);
             }}
             placeholder={`Strength ${i + 1}`}
-            className="h-7 text-xs placeholder:text-slate-300"
+            className="h-8 text-sm placeholder:text-slate-300"
           />
         ))}
       </div>
 
-      <div className="space-y-1.5">
-        <Label className="text-xs text-slate-500">Improvements</Label>
+      <div className="space-y-2">
+        <Label className="text-sm text-slate-600 font-medium">Improvements</Label>
         {improvements.map((s, i) => (
           <Input
             key={i}
@@ -65,7 +65,7 @@ export function FeedbackForm({
               onImprovementsChange(arr);
             }}
             placeholder={`Improvement ${i + 1}`}
-            className="h-7 text-xs placeholder:text-slate-300"
+            className="h-8 text-sm placeholder:text-slate-300"
           />
         ))}
       </div>

@@ -28,28 +28,28 @@ export function SkillMap({ skillMap }: SkillMapProps) {
         <CardTitle className="text-base font-semibold text-slate-900">Skill Map</CardTitle>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={200}>
+        <ResponsiveContainer width="100%" height={220}>
           <RadarChart data={radarData}>
             <PolarGrid />
-            <PolarAngleAxis dataKey="subject" tick={{ fontSize: 11, fill: "#64748b" }} />
-            <Radar name="Score" dataKey="score" stroke="#2563eb" fill="#2563eb" fillOpacity={0.2} />
+            <PolarAngleAxis dataKey="subject" tick={{ fontSize: 13, fill: "#475569", fontWeight: 600 }} />
+            <Radar name="Score" dataKey="score" stroke="#2563eb" strokeWidth={2} fill="#2563eb" fillOpacity={0.25} />
           </RadarChart>
         </ResponsiveContainer>
 
-        <div className="mt-3 space-y-2">
+        <div className="mt-3 space-y-2.5">
           {skillMap.map((d) => (
             <div key={d.dimension} className="flex items-center gap-2">
-              <span className="text-xs text-slate-600 flex-1 truncate">{d.dimension}</span>
-              <div className="w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden flex-shrink-0">
+              <span className="text-sm text-slate-700 flex-1 truncate font-medium">{d.dimension}</span>
+              <div className="w-24 h-2.5 bg-slate-100 rounded-full overflow-hidden flex-shrink-0">
                 <div
                   className="h-full bg-blue-500 rounded-full"
                   style={{ width: `${(d.score / d.maxScore) * 100}%` }}
                 />
               </div>
-              <span className="text-xs font-mono text-slate-700 flex-shrink-0">
+              <span className="text-sm font-mono font-semibold text-slate-800 flex-shrink-0 w-10 text-right">
                 {d.score}/{d.maxScore}
               </span>
-              <span className={`text-xs flex-shrink-0 ${TREND_COLOR[d.trend]}`}>
+              <span className={`text-base flex-shrink-0 ${TREND_COLOR[d.trend]}`}>
                 {TREND_ARROW[d.trend]}
               </span>
             </div>

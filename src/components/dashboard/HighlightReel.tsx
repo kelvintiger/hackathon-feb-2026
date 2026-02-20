@@ -8,10 +8,10 @@ interface HighlightReelProps {
 
 function HighlightRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-3 py-2.5 border-b border-slate-100 last:border-0">
-      <div className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 flex-shrink-0" />
+    <div className="flex items-start gap-3 py-3 border-b border-slate-100 last:border-0">
+      <div className="w-2 h-2 rounded-full bg-blue-500 mt-1.5 flex-shrink-0" />
       <div className="min-w-0">
-        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-0.5">{label}</p>
+        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-0.5">{label}</p>
         {children}
       </div>
     </div>
@@ -50,10 +50,10 @@ export function HighlightReel({ highlights }: HighlightReelProps) {
           )}
           {bestRevision && (
             <HighlightRow label="Best Revision">
-              <p className="text-xs text-slate-700 font-medium">
+              <p className="text-sm text-slate-700 font-semibold">
                 Draft {bestRevision.fromDraft} → Draft {bestRevision.toDraft}
               </p>
-              <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">{bestRevision.excerpt}</p>
+              <p className="text-sm text-slate-500 line-clamp-2 mt-0.5">{bestRevision.excerpt}</p>
             </HighlightRow>
           )}
           {/* {mostHelpfulPromptType && (
