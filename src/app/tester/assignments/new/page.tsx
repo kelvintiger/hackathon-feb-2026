@@ -45,11 +45,11 @@ const DEMO_RUBRIC: RubricDimension[] = [
     description: "Solution produces correct output for all inputs",
     maxPoints: 10,
     levels: [
-      { score: 0, label: "Failing", description: "Code does not run or produces wrong output for most inputs. No sliding window or two-pointer logic attempted." },
-      { score: 3, label: "Poor", description: "Partial brute-force solution that works on simple cases but fails on edge cases. No character tracking with set or dict." },
-      { score: 5, label: "Fair", description: "Sliding window attempted but logic errors remain—e.g., window does not shrink correctly or seen-set is not updated on removal." },
-      { score: 8, label: "Good", description: "Correct sliding window with two pointers and set/dict tracking seen characters. Returns max of right - left + 1. Passes standard cases but may miss one edge case." },
-      { score: 10, label: "Excellent", description: "Fully correct sliding window: left and right pointers, set/dict for seen characters, returns max(right - left + 1). Passes all cases including empty string, all repeating, and all unique." },
+      { score: 0, label: "Failing", description: "Code does not run or produces wrong output for most inputs. No expand-around-center or dynamic programming logic attempted." },
+      { score: 3, label: "Poor", description: "Partial brute-force solution that checks some substrings but fails on even-length palindromes or off-by-one errors." },
+      { score: 5, label: "Fair", description: "Expand-around-center attempted but only handles odd-length palindromes, missing the even-length case (expanding from two adjacent characters)." },
+      { score: 8, label: "Good", description: "Correct expand-around-center for both odd (i, i) and even (i, i+1) centers. Tracks and returns the longest palindromic substring. Passes standard cases but may miss one edge case." },
+      { score: 10, label: "Excellent", description: "Fully correct expand-around-center: expands from each index for both odd and even lengths, correctly returns the longest palindromic substring. Passes all cases including single char, entire string palindrome, and mixed." },
     ],
   },
   {
@@ -57,11 +57,11 @@ const DEMO_RUBRIC: RubricDimension[] = [
     description: "Efficiency of the algorithm used",
     maxPoints: 10,
     levels: [
-      { score: 0, label: "Failing", description: "No analysis provided or solution is O(n³) or worse (e.g., checking every substring with nested loops and inner uniqueness check)." },
-      { score: 3, label: "Poor", description: "O(n²) brute-force approach: iterates all substrings and checks uniqueness. No awareness of sliding window optimization." },
-      { score: 5, label: "Fair", description: "Attempts O(n) sliding window but implementation has redundant passes or unnecessary data structure overhead." },
-      { score: 8, label: "Good", description: "O(n) sliding window correctly implemented. Space is O(min(n, m)) using a hash set, but complexity analysis is informal or incomplete." },
-      { score: 10, label: "Excellent", description: "O(n) sliding window with clear complexity analysis. Space O(min(n, m)) with hash set. Explains why each element is visited at most twice." },
+      { score: 0, label: "Failing", description: "No analysis provided or solution is O(n³) or worse (e.g., generating all substrings and checking each for palindrome)." },
+      { score: 3, label: "Poor", description: "O(n³) brute-force: iterates all substrings and reverses each to check palindrome. No awareness of expand-around-center." },
+      { score: 5, label: "Fair", description: "O(n²) approach attempted but with O(n) extra space (e.g., DP table) or unnecessary string copies during expansion." },
+      { score: 8, label: "Good", description: "O(n²) expand-around-center with O(1) space correctly implemented, but complexity analysis is informal or incomplete." },
+      { score: 10, label: "Excellent", description: "O(n²) expand-around-center with O(1) space and clear analysis. Explains why there are 2n-1 centers and each expansion is O(n) in the worst case." },
     ],
   },
   {
@@ -69,11 +69,11 @@ const DEMO_RUBRIC: RubricDimension[] = [
     description: "Readability, naming, and use of language idioms",
     maxPoints: 10,
     levels: [
-      { score: 0, label: "Failing", description: "Code is unreadable: single-letter variables everywhere, no structure, copy-pasted blocks." },
-      { score: 3, label: "Poor", description: "Variable names are vague (e.g., i, j, s). Logic is hard to follow. No comments or docstrings." },
-      { score: 5, label: "Fair", description: "Reasonable structure but inconsistent naming. Mix of Python idioms and non-idiomatic patterns." },
-      { score: 8, label: "Good", description: "Clean naming (left, right, seen or char_set). Uses Pythonic constructs like sets and while loops. Minor style issues." },
-      { score: 10, label: "Excellent", description: "Excellent naming (left, right, seen). Proper Python idioms: set operations, clean while/for loop, concise max update. Well-structured and easy to read." },
+      { score: 0, label: "Failing", description: "Code is unreadable: single-letter variables everywhere, no structure, copy-pasted expansion logic." },
+      { score: 3, label: "Poor", description: "Variable names are vague (e.g., i, j, s). Expansion logic is duplicated for odd and even cases with no helper function." },
+      { score: 5, label: "Fair", description: "Reasonable structure but inconsistent naming. Helper function exists but interface is unclear." },
+      { score: 8, label: "Good", description: "Clean helper function expand(left, right) that handles both cases. Good variable names (start, max_len). Minor style issues." },
+      { score: 10, label: "Excellent", description: "Well-structured with a clean expand(left, right) helper. Descriptive names (start, max_len or longest). Proper Python idioms: slicing for result, clean loop. Easy to read." },
     ],
   },
   {
@@ -82,40 +82,33 @@ const DEMO_RUBRIC: RubricDimension[] = [
     maxPoints: 10,
     levels: [
       { score: 0, label: "Failing", description: "No test cases provided." },
-      { score: 3, label: "Poor", description: "Only 1-2 basic tests (e.g., 'abcabcbb' → 3). No edge cases considered." },
-      { score: 5, label: "Fair", description: "3 test cases but missing key edges. For example, tests 'abcabcbb' and 'pwwkew' but not empty string or single character." },
-      { score: 8, label: "Good", description: "Covers main cases: 'abcabcbb' → 3, 'bbbbb' → 1, 'pwwkew' → 3, and at least one of empty string or single char." },
-      { score: 10, label: "Excellent", description: "Comprehensive tests: empty string → 0, single char 'a' → 1, all repeating 'bbbbb' → 1, all unique 'abcdef' → 6, mixed 'abcabcbb' → 3 and 'pwwkew' → 3. Uses assert statements." },
+      { score: 3, label: "Poor", description: "Only 1-2 basic tests (e.g., 'babad'). No edge cases considered." },
+      { score: 5, label: "Fair", description: "3 test cases but missing key edges. For example, tests 'babad' and 'cbbd' but not single character or entire-string palindrome." },
+      { score: 8, label: "Good", description: "Covers main cases: 'babad' → 'bab' or 'aba', 'cbbd' → 'bb', single char 'a' → 'a', and at least one full palindrome like 'racecar'." },
+      { score: 10, label: "Excellent", description: "Comprehensive tests: single char 'a' → 'a', even palindrome 'cbbd' → 'bb', odd palindrome 'babad' → 'bab'/'aba', full string 'racecar' → 'racecar', empty string '' → '', all same chars 'aaaa' → 'aaaa'. Uses assert statements." },
     ],
   },
 ];
 
 const DEMO_FORM = {
-  title: "Longest Substring Without Repeating Characters",
+  title: "Longest Palindromic Substring",
   type: "CODING" as const,
   aiMode: "COACH" as const,
-  description: `Given a string s, find the length of the longest substring without repeating characters.
+  description: `Given a string s, return the longest palindromic substring in s.
 
 Example 1:
-  Input: s = "abcabcbb"
-  Output: 3
-  Explanation: The answer is "abc", with the length of 3.
+  Input: s = "babad"
+  Output: "bab"
+  Explanation: "aba" is also a valid answer.
 
 Example 2:
-  Input: s = "bbbbb"
-  Output: 1
-  Explanation: The answer is "b", with the length of 1.
-
-Example 3:
-  Input: s = "pwwkew"
-  Output: 3
-  Explanation: The answer is "wke", with the length of 3.
-  Notice that the answer must be a substring, "pwke" is a subsequence and not a substring.
+  Input: s = "cbbd"
+  Output: "bb"
 
 Constraints:
-  0 <= s.length <= 5 * 10^4
-  s consists of English letters, digits, symbols and spaces.`,
-  constraints: "Solution must be in Python. Time complexity must be O(n) or better. Include at least 3 test cases.",
+  1 <= s.length <= 1000
+  s consist of only digits and English letters.`,
+  constraints: "Solution must be in Python. Time complexity must be O(n^2) or better. Include at least 3 test cases.",
   dueDate: "",
   outputWeight: 60,
   effortWeight: 40,
