@@ -30,6 +30,14 @@ function inferCodeLanguage(code: string): string {
   return "javascript";
 }
 
+function estimateWrappedLineCount(content: string, wrapAtChars: number): number {
+  const lines = content.split(/\r?\n/);
+  return lines.reduce((total, line) => {
+    const visual = Math.max(1, Math.ceil(line.length / wrapAtChars));
+    return total + visual;
+  }, 0);
+}
+
 function GraderSkeleton() {
   return (
     <div className="h-full flex overflow-hidden animate-pulse">
@@ -120,8 +128,9 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
   const effortTotal = effortScores.reduce((s, d) => s + d.finalScore, 0);
   const effortPct = Math.round((effortTotal / effortMax) * 100 * 10) / 10;
   const finalArtifact = data?.finalDraft?.content ?? "No content";
-  const artifactLineCount = Math.max(1, finalArtifact.split(/\r?\n/).length);
-  const artifactEditorHeight = Math.min(1200, Math.max(220, artifactLineCount * 22 + 24));
+  const wrapEstimate = data?.assignment.type === "CODING" ? 96 : 72;
+  const artifactLineCount = Math.max(1, estimateWrappedLineCount(finalArtifact, wrapEstimate));
+  const artifactEditorHeight = Math.min(4800, Math.max(220, artifactLineCount * 22 + 24));
   const reviewArtifactLanguage = data?.assignment.type === "CODING" ? inferCodeLanguage(finalArtifact) : "markdown";
 
   function updateOutputScore(index: number, updated: HumanScoreDimension) {
