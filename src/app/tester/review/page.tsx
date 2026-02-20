@@ -37,6 +37,11 @@ function getAnonymousLearnerLabel(sessionId: string, index: number): string {
   return `Anonymous Learner ${index + 1} (${suffix})`;
 }
 
+function getLearnerDisplayName(item: ReviewQueueItem, index: number): string {
+  if (item.status === "REVIEWED") return item.learner.name;
+  return getAnonymousLearnerLabel(item.sessionId, index);
+}
+
 function QueueSkeleton() {
   return (
     <Card>
@@ -114,7 +119,7 @@ function ReviewQueueContent() {
               <TableBody>
                 {items.map((item, index) => (
                   <TableRow key={item.sessionId}>
-                    <TableCell className="font-medium text-slate-900">{getAnonymousLearnerLabel(item.sessionId, index)}</TableCell>
+                    <TableCell className="font-medium text-slate-900">{getLearnerDisplayName(item, index)}</TableCell>
                     <TableCell className="text-slate-600 max-w-[200px] truncate">{item.assignment.title}</TableCell>
                     <TableCell className="text-right font-mono text-slate-700">
                       {item.suggestedOutputScore !== null ? `${item.suggestedOutputScore}` : "—"}

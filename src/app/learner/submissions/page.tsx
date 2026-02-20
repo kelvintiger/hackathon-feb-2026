@@ -221,7 +221,7 @@ export default function SubmissionsPage() {
                     </div>
                   )}
 
-                  {sub.feedback?.drillRecommendation && (
+                  {/* {sub.feedback?.drillRecommendation && (
                     <div className="bg-blue-50 rounded-lg px-4 py-3 flex items-start gap-2">
                       <Lightbulb className="h-4 w-4 text-blue-500 mt-0.5 shrink-0" />
                       <div>
@@ -229,7 +229,7 @@ export default function SubmissionsPage() {
                         <p className="text-xs text-blue-700 mt-0.5">{sub.feedback.drillRecommendation}</p>
                       </div>
                     </div>
-                  )}
+                  )} */}
 
                   {/* Pending message */}
                   {!sub.outputScore && (
