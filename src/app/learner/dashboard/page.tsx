@@ -13,20 +13,20 @@ const DEMO_ASSIGNMENT_ID = "assignment-1";
 
 function DashboardSkeleton() {
   return (
-    <div className="p-6 max-w-5xl space-y-6 animate-pulse">
+    <div className="p-6 w-full max-w-6xl mx-auto space-y-6 animate-pulse">
       <div className="space-y-2">
         <div className="h-7 w-48 bg-slate-200 rounded" />
         <div className="h-4 w-64 bg-slate-100 rounded" />
       </div>
       {/* Skill map + percentile row */}
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div className="h-72 bg-slate-100 rounded-xl border border-slate-200" />
         <div className="h-72 bg-slate-100 rounded-xl border border-slate-200" />
       </div>
       {/* Focus areas */}
       <div className="h-48 bg-slate-100 rounded-xl border border-slate-200" />
       {/* Bottom row */}
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div className="h-40 bg-slate-100 rounded-xl border border-slate-200" />
         <div className="h-40 bg-slate-100 rounded-xl border border-slate-200" />
       </div>
@@ -61,13 +61,13 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="p-6 max-w-5xl space-y-6">
+    <div className="p-6 w-full max-w-6xl mx-auto space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">My Dashboard</h1>
         <p className="text-slate-500 text-sm mt-1">Your skill map and improvement plan</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <ErrorBoundary>
           <SkillMap skillMap={dashboard.skillMap} />
         </ErrorBoundary>
@@ -84,7 +84,7 @@ export default function DashboardPage() {
         />
       </ErrorBoundary>
 
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <ErrorBoundary>
           <HighlightReel highlights={dashboard.highlightReel} />
         </ErrorBoundary>

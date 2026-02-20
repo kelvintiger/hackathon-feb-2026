@@ -115,7 +115,7 @@ function MessageMarkdown({ text }: { text: string }) {
   const segments = parseMarkdownBlocks(text);
 
   return (
-    <div className="space-y-1">
+    <div>
       {segments.map((segment, index) => {
         if (segment.kind === "code") {
           return (

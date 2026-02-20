@@ -4,7 +4,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 
 const LEARNER_LINKS = [
   { href: "/learner/assignments", label: "Assignments", icon: <BookOpen className="h-4 w-4" /> },
-  { href: "/learner/dashboard", label: "My Dashboard", icon: <BarChart2 className="h-4 w-4" /> },
+  // { href: "/learner/dashboard", label: "My Dashboard", icon: <BarChart2 className="h-4 w-4" /> },
   { href: "/learner/submissions", label: "Submissions", icon: <FileCheck className="h-4 w-4" /> },
 ];
 
@@ -19,7 +19,7 @@ export default function LearnerLayout({ children }: { children: React.ReactNode 
           defaultCollapsed
           storageKey="learner-sidebar-collapsed"
         />
-        <main className="flex-1 overflow-auto bg-slate-50">{children}</main>
+        <main className="flex-1 overflow-auto bg-gradient-to-b from-slate-50 to-white">{children}</main>
       </div>
     </div>
   );

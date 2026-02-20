@@ -13,7 +13,7 @@ export default function TesterLayout({ children }: { children: React.ReactNode }
       <Header title="Tester" />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar links={TESTER_LINKS} />
-        <main className="flex-1 overflow-auto bg-slate-50">{children}</main>
+        <main className="flex-1 overflow-auto bg-gradient-to-b from-slate-50 to-white">{children}</main>
       </div>
     </div>
   );

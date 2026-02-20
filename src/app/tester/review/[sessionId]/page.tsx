@@ -9,16 +9,29 @@ import { ReceiptsView } from "@/components/scoring/ReceiptsView";
 import { ManualScoringPanel } from "@/components/scoring/ManualScoringPanel";
 import { FeedbackForm } from "@/components/scoring/FeedbackForm";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import { CodeEditor } from "@/components/workspace/CodeEditor";
 
 function toHumanDim(dim: { dimension: string; score: number }, score = dim.score): HumanScoreDimension {
   return { dimension: dim.dimension, suggestedScore: score, finalScore: score, reason: "" };
+}
+
+function inferCodeLanguage(code: string): string {
+  const source = code.trim();
+  if (!source) return "javascript";
+  if (/^\s*def\s+\w+\(/m.test(source) || /^\s*import\s+\w+/m.test(source)) return "python";
+  if (/^\s*public\s+class\s+\w+/m.test(source) || /^\s*class\s+\w+\s*\{/m.test(source)) return "java";
+  if (/^\s*#include\s*<\w+>/m.test(source)) return "cpp";
+  if (/^\s*fn\s+\w+\(/m.test(source) || /\blet\s+mut\b/m.test(source)) return "rust";
+  if (/^\s*package\s+\w+/m.test(source) || /^\s*func\s+\w+\(/m.test(source)) return "go";
+  if (/^\s*(const|let|var)\s+\w+/m.test(source) || /=>/.test(source)) return "javascript";
+  return "javascript";
 }
 
 function GraderSkeleton() {
   return (
     <div className="h-full flex overflow-hidden animate-pulse">
       {/* Left: Artifact skeleton */}
-      <div className="flex-1 p-6 border-r border-slate-200 space-y-4">
+      <div className="w-[48%] p-6 border-r border-slate-200 space-y-4">
         <div className="h-5 w-40 bg-slate-200 rounded" />
         <div className="h-4 w-60 bg-slate-100 rounded" />
         <div className="h-3 w-32 bg-slate-100 rounded" />
@@ -29,14 +42,14 @@ function GraderSkeleton() {
         </div>
       </div>
       {/* Center: Receipts skeleton */}
-      <div className="w-72 p-4 border-r border-slate-200 space-y-3">
+      <div className="w-[24%] p-4 border-r border-slate-200 space-y-3">
         <div className="h-3 w-32 bg-slate-200 rounded mb-4" />
         {[1, 2, 3].map((i) => (
           <div key={i} className="h-20 bg-slate-100 rounded-lg" />
         ))}
       </div>
       {/* Right: Scoring skeleton */}
-      <div className="w-80 p-4 space-y-4">
+      <div className="w-[28%] p-4 space-y-4">
         <div className="h-3 w-20 bg-slate-200 rounded" />
         {[1, 2, 3, 4].map((i) => (
           <div key={i} className="h-12 bg-slate-100 rounded-lg" />
@@ -79,6 +92,8 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
   const effortMax = data?.suggestedScores.effort?.dimensions.reduce((s, d) => s + d.maxScore, 0) ?? 40;
   const outW = data?.assignment.outputWeight ?? 60;
   const effW = data?.assignment.effortWeight ?? 40;
+  const finalCode = data?.finalDraft?.content ?? "";
+  const reviewCodeLanguage = inferCodeLanguage(finalCode);
   const outputTotal = outputScores.reduce((s, d) => s + d.finalScore, 0);
   const effortTotal = effortScores.reduce((s, d) => s + d.finalScore, 0);
   const weighted = Math.round(((outputTotal / outputMax) * outW + (effortTotal / effortMax) * effW) * 10) / 10;
@@ -122,8 +137,8 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
     <div className="h-full flex overflow-hidden">
       {/* Left: Final artifact */}
       <ErrorBoundary>
-        <div className="flex-1 overflow-auto p-6 border-r border-slate-200">
-          <div className="max-w-prose">
+        <div className="w-[48%] overflow-auto p-6 border-r border-slate-200">
+          <div>
             <div className="mb-4">
               <h2 className="text-2xl font-bold text-slate-900">{data.learner.name}</h2>
               <p className="text-sm text-slate-500 mt-0.5">{data.assignment.title}</p>
@@ -133,9 +148,20 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
                 </p>
               )}
             </div>
-            <pre className="whitespace-pre-wrap font-sans text-sm text-slate-800 leading-relaxed bg-white rounded-xl p-5 border border-slate-200">
-              {data.finalDraft?.content ?? "No content"}
-            </pre>
+            {data.assignment.type === "CODING" ? (
+              <div className="h-[520px] pt-4 bg-white rounded-xl border border-slate-200 overflow-hidden">
+                <CodeEditor
+                  code={finalCode}
+                  onChange={() => {}}
+                  readOnly
+                  language={reviewCodeLanguage}
+                />
+              </div>
+            ) : (
+              <pre className="w-full whitespace-pre-wrap font-sans text-sm text-slate-800 leading-relaxed bg-white rounded-xl p-5 border border-slate-200">
+                {data.finalDraft?.content ?? "No content"}
+              </pre>
+            )}
             {data.session.reflection && (
               <div className="mt-4 bg-blue-50 border border-blue-100 rounded-xl p-4">
                 <p className="text-xs font-medium text-blue-700 uppercase tracking-wider mb-1">Reflection</p>
@@ -148,7 +174,7 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
 
       {/* Center: Receipts */}
       <ErrorBoundary>
-        <div className="w-72 overflow-auto border-r border-slate-200 bg-slate-50 p-4">
+        <div className="w-[24%] overflow-auto border-r border-slate-200 bg-slate-50 p-4">
           <h3 className="font-semibold text-slate-700 text-xs uppercase tracking-wider mb-3">Evidence & Receipts</h3>
           <ReceiptsView receipts={data.receipts} aiInteractions={data.aiInteractions} />
         </div>
@@ -156,7 +182,7 @@ export default function ReviewPage({ params }: { params: { sessionId: string } }
 
       {/* Right: Scoring + Feedback */}
       <ErrorBoundary>
-        <div className="w-80 overflow-auto p-4 space-y-4">
+        <div className="w-[28%] overflow-auto p-4 space-y-4">
           <h3 className="font-semibold text-slate-700 text-xs uppercase tracking-wider">Scoring</h3>
           <ManualScoringPanel
             outputScores={outputScores} effortScores={effortScores}

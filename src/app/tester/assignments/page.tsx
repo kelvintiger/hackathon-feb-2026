@@ -50,7 +50,7 @@ export default function AssignmentsPage() {
   }, []);
 
   return (
-    <div className="p-6 max-w-4xl">
+    <div className="p-6 w-full max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">My Assignments</h1>
@@ -74,7 +74,7 @@ export default function AssignmentsPage() {
       ) : (
         <div className="space-y-3">
           {assignments.map((a) => (
-            <Card key={a.id} className="hover:border-blue-300 transition-colors">
+            <Card key={a.id} className="hover:border-blue-300 hover:shadow-sm transition-all">
               <CardContent className="p-5">
                 <div className="flex items-center justify-between">
                   <div>

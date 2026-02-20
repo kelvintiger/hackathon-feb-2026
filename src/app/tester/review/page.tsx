@@ -65,7 +65,7 @@ function ReviewQueueContent() {
   const pending = items.filter((i) => i.status !== "REVIEWED");
 
   return (
-    <div className="p-6 max-w-5xl">
+    <div className="p-6 w-full max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Review Queue</h1>
@@ -83,7 +83,7 @@ function ReviewQueueContent() {
           <p className="font-medium">No submissions yet</p>
         </div>
       ) : (
-        <Card>
+        <Card className="shadow-sm">
           <CardContent className="p-0">
             <Table>
               <TableHeader>
@@ -142,7 +142,7 @@ export default function ReviewQueuePage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 max-w-5xl">
+        <div className="p-6 w-full max-w-6xl mx-auto">
           <div className="mb-6">
             <div className="h-7 w-36 bg-slate-100 rounded animate-pulse" />
             <div className="h-4 w-40 bg-slate-100 rounded mt-2 animate-pulse" />
