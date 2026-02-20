@@ -1,10 +1,11 @@
+import { BookOpen, BarChart2, FileCheck } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 
 const LEARNER_LINKS = [
-  { href: "/learner/assignments", label: "Assignments", icon: "📋" },
-  { href: "/learner/dashboard", label: "My Dashboard", icon: "📊" },
-  { href: "/learner/submissions", label: "Submissions", icon: "📝" },
+  { href: "/learner/assignments", label: "Assignments", icon: <BookOpen className="h-4 w-4" /> },
+  { href: "/learner/dashboard", label: "My Dashboard", icon: <BarChart2 className="h-4 w-4" /> },
+  { href: "/learner/submissions", label: "Submissions", icon: <FileCheck className="h-4 w-4" /> },
 ];
 
 export default function LearnerLayout({ children }: { children: React.ReactNode }) {

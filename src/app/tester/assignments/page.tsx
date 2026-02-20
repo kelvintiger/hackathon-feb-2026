@@ -2,13 +2,41 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ClipboardList } from "lucide-react";
 import type { AssignmentSummary } from "@/types";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
-const TYPE_COLORS = {
-  WRITING: "bg-blue-100 text-blue-700",
-  CODING: "bg-green-100 text-green-700",
-  DOC: "bg-purple-100 text-purple-700",
+const TYPE_BADGE: Record<string, string> = {
+  WRITING: "bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-100",
+  CODING: "bg-green-100 text-green-700 border-green-200 hover:bg-green-100",
+  DOC: "bg-purple-100 text-purple-700 border-purple-200 hover:bg-purple-100",
 };
+
+function AssignmentSkeleton() {
+  return (
+    <div className="space-y-3">
+      {[1, 2, 3].map((i) => (
+        <Card key={i} className="animate-pulse">
+          <CardContent className="p-5">
+            <div className="flex items-center justify-between">
+              <div className="space-y-2 flex-1">
+                <div className="flex gap-2">
+                  <div className="h-5 w-16 bg-slate-100 rounded-full" />
+                  <div className="h-5 w-20 bg-slate-100 rounded-full" />
+                </div>
+                <div className="h-4 w-64 bg-slate-100 rounded" />
+                <div className="h-3 w-48 bg-slate-100 rounded" />
+              </div>
+              <div className="h-4 w-24 bg-slate-100 rounded" />
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
 
 export default function AssignmentsPage() {
   const [assignments, setAssignments] = useState<AssignmentSummary[]>([]);
@@ -26,47 +54,47 @@ export default function AssignmentsPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">My Assignments</h1>
-          <p className="text-slate-500 text-sm mt-1">{assignments.length} assignment{assignments.length !== 1 ? "s" : ""}</p>
+          <p className="text-slate-500 text-sm mt-1">
+            {loading ? "Loading..." : `${assignments.length} assignment${assignments.length !== 1 ? "s" : ""}`}
+          </p>
         </div>
-        <Link
-          href="/tester/assignments/new"
-          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-        >
-          + New Assignment
-        </Link>
+        <Button asChild>
+          <Link href="/tester/assignments/new">+ New Assignment</Link>
+        </Button>
       </div>
 
       {loading ? (
-        <div className="space-y-3">
-          {[1, 2].map((i) => <div key={i} className="h-24 bg-white rounded-xl animate-pulse" />)}
-        </div>
+        <AssignmentSkeleton />
       ) : assignments.length === 0 ? (
         <div className="text-center py-16 text-slate-400">
-          <p className="text-4xl mb-3">📋</p>
+          <ClipboardList className="h-10 w-10 mx-auto mb-3 text-slate-300" />
           <p className="font-medium">No assignments yet</p>
           <p className="text-sm mt-1">Create your first assignment to get started</p>
         </div>
       ) : (
         <div className="space-y-3">
           {assignments.map((a) => (
-            <div key={a.id} className="bg-white rounded-xl border border-slate-200 p-5 flex items-center justify-between hover:border-blue-300 transition-colors">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className={`text-xs font-medium px-2 py-0.5 rounded ${TYPE_COLORS[a.type]}`}>{a.type}</span>
-
+            <Card key={a.id} className="hover:border-blue-300 transition-colors">
+              <CardContent className="p-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <Badge className={TYPE_BADGE[a.type]}>{a.type}</Badge>
+                      <span className="text-xs text-slate-400">{a.aiMode} mode</span>
+                    </div>
+                    <h3 className="font-semibold text-slate-900">{a.title}</h3>
+                    <p className="text-sm text-slate-500 mt-0.5">
+                      {a.sessionCount} submission{a.sessionCount !== 1 ? "s" : ""} · Output {a.outputWeight}% / Effort {a.effortWeight}%
+                    </p>
+                  </div>
+                  <Button variant="link" asChild className="text-blue-600">
+                    <Link href={`/tester/review?assignmentId=${a.id}`}>
+                      View submissions →
+                    </Link>
+                  </Button>
                 </div>
-                <h3 className="font-semibold text-slate-900">{a.title}</h3>
-                <p className="text-sm text-slate-500 mt-0.5">
-                  {a.sessionCount} submission{a.sessionCount !== 1 ? "s" : ""} · Output {a.outputWeight}% / Effort {a.effortWeight}%
-                </p>
-              </div>
-              <Link
-                href={`/tester/review?assignmentId=${a.id}`}
-                className="text-sm text-blue-600 hover:text-blue-700 font-medium"
-              >
-                View submissions →
-              </Link>
-            </div>
+              </CardContent>
+            </Card>
           ))}
         </div>
       )}

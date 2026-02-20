@@ -7,7 +7,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const sessions = await db.session.findMany({
-      where: { learnerId: userId, status: "REVIEWED" },
+      where: { learnerId: userId, status: { in: ["SUBMITTED", "IN_REVIEW", "REVIEWED"] } },
       include: {
         assignment: true,
         humanScores: true,
